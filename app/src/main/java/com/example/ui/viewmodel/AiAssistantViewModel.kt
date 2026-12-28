@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.repository.AiConversationRepository
+import com.example.data.repository.AnswerAndSimilarResult
 import com.example.data.repository.GeneratedCard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
@@ -15,6 +16,7 @@ import kotlinx.coroutines.launch
 private const val TAG = "AiAssistantVM"
 
 enum class AiToolMode(val label: String, val shortDesc: String, val hint: String) {
+    ANSWERS_SIMILAR("Answers & Similar", "Sample replies plus related questions", "Paste any question for answer ideas"),
     GENERATE("New Cards", "Make fresh questions on any topic", "e.g., trust after a long-distance move"),
     FOLLOW_UPS("Follow-Ups", "Deeper next questions to keep going", "Paste a question you just asked"),
     STARTERS("Starters", "Easy warm openers for any hangout", "e.g., dinner with new coworkers"),
@@ -39,6 +41,10 @@ sealed interface AiUiState {
     data class StreamingText(val text: String) : AiUiState
     data class TextResult(val text: String) : AiUiState
     data class CardsResult(val cards: List<GeneratedCard>) : AiUiState
+    data class AnswersAndSimilarResult(
+        val question: String,
+        val data: AnswerAndSimilarResult
+    ) : AiUiState
     data class Error(val message: String) : AiUiState
 }
 
@@ -58,6 +64,7 @@ class AiAssistantViewModel(
     ) {
         val cleanInput = input.trim().ifBlank {
             when (mode) {
+                AiToolMode.ANSWERS_SIMILAR -> "What small thing makes you feel loved right away?"
                 AiToolMode.GENERATE -> "meaningful weekend talks"
                 AiToolMode.FOLLOW_UPS -> "What makes you feel truly happy lately?"
                 AiToolMode.STARTERS -> "relaxed evening with friends"
@@ -73,6 +80,18 @@ class AiAssistantViewModel(
             _uiState.value = AiUiState.Loading
             try {
                 when (mode) {
+                    AiToolMode.ANSWERS_SIMILAR -> {
+                        val result = aiRepo.suggestAnswersAndSimilar(
+                            question = cleanInput,
+                            partnerLabel = partnerLabel,
+                            moodLabel = moodLabel
+                        )
+                        if (result.suggestedAnswers.isEmpty() && result.similarQuestions.isEmpty()) {
+                            _uiState.value = AiUiState.Error("No ideas came back. Please try again.")
+                        } else {
+                            _uiState.value = AiUiState.AnswersAndSimilarResult(cleanInput, result)
+                        }
+                    }
                     AiToolMode.GENERATE, AiToolMode.FOLLOW_UPS, AiToolMode.STARTERS -> {
                         val prompt = when (mode) {
                             AiToolMode.GENERATE ->

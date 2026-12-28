@@ -43,6 +43,16 @@ data class GeneratedCard(
     val tip: String
 )
 
+data class SuggestedAnswer(
+    val style: String,
+    val answer: String
+)
+
+data class AnswerAndSimilarResult(
+    val suggestedAnswers: List<SuggestedAnswer>,
+    val similarQuestions: List<GeneratedCard>
+)
+
 class AiConversationRepository {
 
     private val systemPrompt = content {
@@ -99,6 +109,39 @@ class AiConversationRepository {
         )
     }
 
+    private val answerAndSimilarSchema = Schema.obj(
+        properties = mapOf(
+            "suggestedAnswers" to Schema.array(
+                items = Schema.obj(
+                    properties = mapOf(
+                        "style" to Schema.string(description = "Short tone label like Honest, Warm, or Playful"),
+                        "answer" to Schema.string(description = "A natural sample reply in very simple English (1-2 short sentences)")
+                    )
+                ),
+                description = "Sample answers to inspire the user"
+            ),
+            "similarQuestions" to Schema.array(
+                items = Schema.obj(
+                    properties = mapOf(
+                        "question" to Schema.string(description = "A similar open-ended question in simple English"),
+                        "followUp" to Schema.string(description = "One natural follow-up question in simple English"),
+                        "tip" to Schema.string(description = "Very short 4-8 word conversation tip")
+                    )
+                ),
+                description = "Related questions with a similar feel or topic"
+            )
+        )
+    )
+
+    private fun answersConfig(level: ThinkingLevel) = generationConfig {
+        responseMimeType = "application/json"
+        responseSchema = answerAndSimilarSchema
+        maxOutputTokens = 6144
+        thinkingConfig = thinkingConfig {
+            thinkingLevel = level
+        }
+    }
+
     private val primaryJsonModel: GenerativeModel by lazy {
         Firebase.ai.generativeModel(
             modelName = "gemini-4-hydrogen",
@@ -111,6 +154,22 @@ class AiConversationRepository {
         Firebase.ai.generativeModel(
             modelName = "gemini-3.5-flash-lite",
             generationConfig = jsonConfig(ThinkingLevel.MINIMAL),
+            systemInstruction = systemPrompt
+        )
+    }
+
+    private val primaryAnswersModel: GenerativeModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-4-hydrogen",
+            generationConfig = answersConfig(ThinkingLevel.LOW),
+            systemInstruction = systemPrompt
+        )
+    }
+
+    private val fallbackAnswersModel: GenerativeModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-3.5-flash-lite",
+            generationConfig = answersConfig(ThinkingLevel.MINIMAL),
             systemInstruction = systemPrompt
         )
     }
@@ -174,6 +233,52 @@ class AiConversationRepository {
                 )
             }
         }
+    }
+
+    suspend fun suggestAnswersAndSimilar(
+        question: String,
+        partnerLabel: String,
+        moodLabel: String
+    ): AnswerAndSimilarResult {
+        val fullPrompt = "For this conversation question: '$question' (talking with $partnerLabel, mood: $moodLabel):\n" +
+            "1) Give exactly 3 natural sample answers in different styles (for example: Short & Honest, Warm & Deep, Light & Playful).\n" +
+            "2) Give exactly 4 similar open-ended questions on the same feel or topic, each with a follow-up and short tip.\n" +
+            "Use the simplest, clearest everyday English. Return JSON."
+        val rawJson = runWithFallback(primaryAnswersModel, fallbackAnswersModel) { model ->
+            val sb = StringBuilder()
+            model.generateContentStream(fullPrompt).collect { chunk ->
+                sb.append(chunk.text.orEmpty())
+            }
+            sb.toString()
+        }
+        if (rawJson.isBlank()) throw IllegalStateException("AI returned an empty answer.")
+        val root = JSONObject(rawJson)
+        val answersArr = root.getJSONArray("suggestedAnswers")
+        val similarArr = root.getJSONArray("similarQuestions")
+        val answers = buildList {
+            for (i in 0 until answersArr.length()) {
+                val o = answersArr.getJSONObject(i)
+                add(
+                    SuggestedAnswer(
+                        style = o.optString("style", "Idea").trim(),
+                        answer = o.getString("answer").trim()
+                    )
+                )
+            }
+        }
+        val similar = buildList {
+            for (i in 0 until similarArr.length()) {
+                val o = similarArr.getJSONObject(i)
+                add(
+                    GeneratedCard(
+                        question = o.getString("question").trim(),
+                        followUp = o.optString("followUp", "What makes you feel that way?").trim(),
+                        tip = o.optString("tip", "Listen with curiosity").trim()
+                    )
+                )
+            }
+        }
+        return AnswerAndSimilarResult(suggestedAnswers = answers, similarQuestions = similar)
     }
 
     suspend fun streamText(

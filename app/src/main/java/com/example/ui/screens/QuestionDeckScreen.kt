@@ -488,8 +488,8 @@ fun QuestionDeckScreen(
                         )
                         DeckIconAction(
                             icon = Icons.Rounded.AutoAwesome,
-                            label = "AI Twist",
-                            modifier = Modifier.weight(1f),
+                            label = "AI Help",
+                            modifier = Modifier.weight(1f).testTag("deck_ai_help_button"),
                             onClick = { onSendToAi(question.text) }
                         )
                     }

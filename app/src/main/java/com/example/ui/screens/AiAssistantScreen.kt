@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +69,7 @@ fun AiAssistantScreen(
     BackHandler(onBack = onBack)
     val context = LocalContext.current
 
-    var mode by remember { mutableStateOf(AiToolMode.GENERATE) }
+    var mode by remember { mutableStateOf(AiToolMode.ANSWERS_SIMILAR) }
     var input by remember { mutableStateOf("") }
     var selectedMood by remember { mutableStateOf(Mood.DEEP) }
     var selectedPartner by remember { mutableStateOf(defaultPartner) }
@@ -76,7 +77,7 @@ fun AiAssistantScreen(
 
     LaunchedEffect(prefillQuestion) {
         if (prefillQuestion.isNotBlank()) {
-            mode = AiToolMode.REWRITE
+            mode = AiToolMode.ANSWERS_SIMILAR
             input = prefillQuestion
             onConsumePrefill()
         }
@@ -224,6 +225,80 @@ fun AiAssistantScreen(
                     }
                 }
             }
+            is AiUiState.AnswersAndSimilarResult -> {
+                item {
+                    Text(
+                        "Suggested Answers",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                items(uiState.data.suggestedAnswers) { ans ->
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Text(
+                                    ans.style,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                            Text(ans.answer, style = MaterialTheme.typography.bodyLarge)
+                            Row {
+                                IconButton(onClick = { ShareAndNotificationHelper.copyText(context, ans.answer) }) {
+                                    Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy answer")
+                                }
+                                IconButton(onClick = { ShareAndNotificationHelper.shareText(context, "${uiState.question}\n\nIdea (${ans.style}): ${ans.answer}") }) {
+                                    Icon(Icons.Rounded.Share, contentDescription = "Share answer")
+                                }
+                            }
+                        }
+                    }
+                }
+                item {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        "Similar Questions",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+                items(uiState.data.similarQuestions) { card ->
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f))
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(card.question, style = MaterialTheme.typography.titleMedium)
+                            Text("Follow-up: ${card.followUp}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Tip: ${card.tip}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                            Row {
+                                IconButton(onClick = {
+                                    onSaveToMyCards(card.question, card.followUp, selectedMood)
+                                    Toast.makeText(context, "Saved to My Cards!", Toast.LENGTH_SHORT).show()
+                                }) {
+                                    Icon(Icons.Rounded.Add, contentDescription = "Save to My Cards")
+                                }
+                                IconButton(onClick = { ShareAndNotificationHelper.copyText(context, card.question) }) {
+                                    Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy question")
+                                }
+                                IconButton(onClick = { ShareAndNotificationHelper.shareText(context, "${card.question}\nFollow-up: ${card.followUp}") }) {
+                                    Icon(Icons.Rounded.Share, contentDescription = "Share question")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             is AiUiState.CardsResult -> {
                 items(uiState.cards) { card ->
                     Surface(
@@ -238,7 +313,7 @@ fun AiAssistantScreen(
                             Row {
                                 IconButton(onClick = {
                                     onSaveToMyCards(card.question, card.followUp, selectedMood)
-                                    ShareAndNotificationHelper.copyText(context, "Saved to My Cards!", "Saved to My Cards!")
+                                    Toast.makeText(context, "Saved to My Cards!", Toast.LENGTH_SHORT).show()
                                 }) {
                                     Icon(Icons.Rounded.Add, contentDescription = "Save to My Cards")
                                 }
