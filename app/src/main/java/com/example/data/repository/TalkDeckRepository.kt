@@ -22,6 +22,7 @@ import com.example.data.model.ScenarioItem
 import com.example.data.seed.SeedCategoriesAndMeta
 import com.example.data.seed.SeedCouplesAndGames
 import com.example.data.seed.SeedQuestionsExtra
+import com.example.data.seed.SeedQuestionsOffline
 import com.example.data.seed.SeedQuestionsPart1
 import com.example.data.seed.SeedQuestionsPart2
 import com.example.data.seed.SeedScenarios
@@ -54,6 +55,7 @@ class TalkDeckRepository(
         SeedQuestionsPart1.questions +
             SeedQuestionsPart2.questions +
             SeedQuestionsExtra.questions +
+        SeedQuestionsOffline.questions +
             BulkRelationships.questions +
             BulkGrowthAndFriends.growthQuestions +
             BulkGrowthAndFriends.friendshipQuestions +

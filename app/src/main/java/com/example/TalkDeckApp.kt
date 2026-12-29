@@ -29,7 +29,6 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Category
@@ -37,6 +36,7 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocalFireDepartment
@@ -54,7 +54,6 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -62,7 +61,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -80,17 +78,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.data.model.DepthLevel
-import com.example.data.model.Mood
 import com.example.data.model.QuestionItem
-import com.example.data.model.QuestionType
-import com.example.data.repository.GeneratedCard
 import com.example.ui.navigation.Routes
-import com.example.ui.screens.AiAssistantScreen
 import com.example.ui.screens.CategoriesScreen
 import com.example.ui.screens.ChallengesScreen
 import com.example.ui.screens.CouplesModeScreen
-import com.example.ui.screens.CustomTopicAiScreen
 import com.example.ui.screens.ExploreScreen
 import com.example.ui.screens.GroupGamesScreen
 import com.example.ui.screens.HomeScreen
@@ -105,9 +97,6 @@ import com.example.ui.screens.SelfDiscoveryScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.TopicQuestionsScreen
 import com.example.ui.theme.TalkDeckTheme
-import com.example.ui.viewmodel.AiAssistantViewModel
-import com.example.ui.viewmodel.AiToolMode
-import com.example.ui.viewmodel.RewriteTone
 import com.example.ui.viewmodel.TalkDeckViewModel
 import kotlinx.coroutines.launch
 
@@ -137,20 +126,11 @@ private val topLevelRoutes = setOf(
 )
 
 @Composable
-fun TalkDeckApp(
-    viewModel: TalkDeckViewModel,
-    aiViewModel: AiAssistantViewModel
-) {
+fun TalkDeckApp(viewModel: TalkDeckViewModel) {
     val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
     val deckState by viewModel.deckState.collectAsStateWithLifecycle()
     val topicListState by viewModel.topicListState.collectAsStateWithLifecycle()
     val timerState by viewModel.timerState.collectAsStateWithLifecycle()
-    val aiState by aiViewModel.uiState.collectAsStateWithLifecycle()
-    val pendingAutoDeck by aiViewModel.pendingAutoDeck.collectAsStateWithLifecycle()
-    val deckQuestionAiStates by aiViewModel.deckQuestionAiStates.collectAsStateWithLifecycle()
-    val moreQuestionsState by aiViewModel.moreQuestionsState.collectAsStateWithLifecycle()
-    val aiPrefill by viewModel.aiPrefillQuestion.collectAsStateWithLifecycle()
-
     TalkDeckTheme(
         darkTheme = snapshot.prefs.darkMode,
         textSizeOption = snapshot.prefs.textSize
@@ -192,60 +172,9 @@ fun TalkDeckApp(
             navController.navigate(Routes.DECK) { launchSingleTop = true }
         }
 
-        val openTopicList: (String, List<QuestionItem>, Boolean) -> Unit = { title, list, isAi ->
-            viewModel.openTopicList(title, list, isAi)
+        val openTopicList: (String, List<QuestionItem>) -> Unit = { title, list ->
+            viewModel.openTopicList(title, list)
             navController.navigate(Routes.TOPIC_QUESTIONS) { launchSingleTop = true }
-        }
-
-        val saveGeneratedCards: (String, List<GeneratedCard>, Mood) -> Unit = { topicTitle, cards, mood ->
-            cards.forEach { c ->
-                viewModel.saveCustomQuestion(
-                    id = null,
-                    text = c.question,
-                    followUp = c.followUp,
-                    categoryId = "personal_growth",
-                    topic = topicTitle.take(22).ifBlank { "AI Saved" },
-                    mood = mood,
-                    type = QuestionType.OPEN,
-                    depth = DepthLevel.MEDIUM
-                )
-            }
-        }
-
-        val buildAiQuestionItems: (String, List<GeneratedCard>, Mood) -> List<QuestionItem> = { topicTitle, cards, mood ->
-            val stamp = System.currentTimeMillis()
-            cards.mapIndexed { idx, c ->
-                QuestionItem(
-                    id = "ai_temp_${stamp}_$idx",
-                    text = c.question,
-                    followUp = c.followUp,
-                    categoryId = "personal_growth",
-                    subCategoryId = "ai",
-                    topic = topicTitle.take(22).ifBlank { "AI Topic" },
-                    mood = mood,
-                    type = QuestionType.OPEN,
-                    depth = DepthLevel.MEDIUM,
-                    partners = listOf(snapshot.prefs.defaultPartner),
-                    isCustom = false
-                )
-            }
-        }
-
-        val playGeneratedDeck: (String, List<GeneratedCard>, Mood) -> Unit = { topicTitle, cards, mood ->
-            val tempDeck = buildAiQuestionItems(topicTitle, cards, mood)
-            openDeck(topicTitle.ifBlank { "AI Topic Deck" }, tempDeck, tempDeck.firstOrNull()?.id)
-        }
-
-        val openGeneratedTopicList: (String, List<GeneratedCard>, Mood) -> Unit = { topicTitle, cards, mood ->
-            val items = buildAiQuestionItems(topicTitle, cards, mood)
-            openTopicList(topicTitle.ifBlank { "AI Topic" }, items, true)
-        }
-
-        LaunchedEffect(pendingAutoDeck?.id) {
-            val pending = pendingAutoDeck ?: return@LaunchedEffect
-            val mood = Mood.entries.firstOrNull { it.label.equals(pending.moodLabel, ignoreCase = true) } ?: Mood.DEEP
-            openGeneratedTopicList(pending.topicTitle, pending.cards, mood)
-            aiViewModel.consumePendingAutoDeck()
         }
 
         ModalNavigationDrawer(
@@ -355,7 +284,6 @@ fun TalkDeckApp(
                                     onOpenGames = { navController.navigate(Routes.GROUP_GAMES) },
                                     onOpenChallenges = { navController.navigate(Routes.CHALLENGES) },
                                     onOpenWheel = { navController.navigate(Routes.WHEEL) },
-                                    onOpenAi = { navController.navigate(Routes.AI_ASSISTANT) },
                                     onSaveToggle = viewModel::toggleSave,
                                     onOpenMenu = openMenu
                                 )
@@ -372,7 +300,6 @@ fun TalkDeckApp(
                                     onOpenSelfDiscovery = { navController.navigate(Routes.SELF_DISCOVERY) },
                                     onOpenChallenges = { navController.navigate(Routes.CHALLENGES) },
                                     onOpenWheel = { navController.navigate(Routes.WHEEL) },
-                                    onOpenAi = { navController.navigate(Routes.AI_ASSISTANT) },
                                     onSaveToggle = viewModel::toggleSave,
                                     onOpenMenu = openMenu
                                 )
@@ -383,32 +310,9 @@ fun TalkDeckApp(
                                     snapshot = snapshot,
                                     onMenu = openMenu,
                                     onOpenDeck = { title, list, _ ->
-                                        openTopicList(title, list, false)
+                                        openTopicList(title, list)
                                     },
-                                    onOpenSearch = { navController.navigate(Routes.SEARCH) },
-                                    onOpenCustomTopicAi = {
-                                        aiViewModel.clearResult()
-                                        navController.navigate(Routes.CUSTOM_TOPIC_AI) { launchSingleTop = true }
-                                    }
-                                )
-                            }
-
-                            composable(Routes.CUSTOM_TOPIC_AI) {
-                                CustomTopicAiScreen(
-                                    aiState = aiState,
-                                    defaultPartnerLabel = snapshot.prefs.defaultPartner.label,
-                                    onGenerate = { topic, count, mood ->
-                                        aiViewModel.runTool(
-                                            mode = AiToolMode.GENERATE,
-                                            input = topic,
-                                            partnerLabel = snapshot.prefs.defaultPartner.label,
-                                            moodLabel = mood.label,
-                                            rewriteTone = RewriteTone.DEEPER,
-                                            questionCount = count
-                                        )
-                                    },
-                                    onOpenMoreAiTools = { navController.navigate(Routes.AI_ASSISTANT) },
-                                    onBack = { navController.popBackStack() }
+                                    onOpenSearch = { navController.navigate(Routes.SEARCH) }
                                 )
                             }
 
@@ -416,96 +320,12 @@ fun TalkDeckApp(
                                 TopicQuestionsScreen(
                                     topicList = topicListState,
                                     snapshot = snapshot,
-                                    questionAiStates = deckQuestionAiStates,
-                                    moreQuestionsState = moreQuestionsState,
-                                    onBack = {
-                                        aiViewModel.clearMoreQuestionsError()
-                                        navController.popBackStack()
-                                    },
+                                    onBack = { navController.popBackStack() },
                                     onOpenInDeck = { startId ->
                                         val start = startId ?: topicListState.questions.firstOrNull()?.id
                                         openDeck(topicListState.title, topicListState.questions, start)
                                     },
-                                    onToggleSave = viewModel::toggleSave,
-                                    onSaveAllAiQuestions = {
-                                        topicListState.questions.forEach { q ->
-                                            viewModel.saveCustomQuestion(
-                                                id = null,
-                                                text = q.text,
-                                                followUp = q.followUp,
-                                                categoryId = q.categoryId,
-                                                topic = topicListState.title.take(22).ifBlank { "AI Saved" },
-                                                mood = q.mood,
-                                                type = q.type,
-                                                depth = q.depth
-                                            )
-                                        }
-                                    },
-                                    onSuggestAnswers = { q, forceReload ->
-                                        aiViewModel.toggleSuggestAnswers(
-                                            questionId = q.id,
-                                            questionText = q.text,
-                                            partnerLabel = snapshot.prefs.defaultPartner.label,
-                                            moodLabel = q.mood.label,
-                                            forceReload = forceReload
-                                        )
-                                    },
-                                    onShowRelatedQuestions = { q, forceReload ->
-                                        aiViewModel.toggleRelatedQuestions(
-                                            questionId = q.id,
-                                            questionText = q.text,
-                                            partnerLabel = snapshot.prefs.defaultPartner.label,
-                                            moodLabel = q.mood.label,
-                                            forceReload = forceReload
-                                        )
-                                    },
-                                    onOpenAiRelated = { card, baseQ ->
-                                        val newItem = QuestionItem(
-                                            id = "ai_rel_${System.nanoTime()}",
-                                            text = card.question,
-                                            followUp = card.followUp,
-                                            categoryId = baseQ.categoryId,
-                                            subCategoryId = "ai",
-                                            topic = baseQ.topic,
-                                            mood = baseQ.mood,
-                                            type = QuestionType.OPEN,
-                                            depth = baseQ.depth,
-                                            partners = listOf(snapshot.prefs.defaultPartner),
-                                            isCustom = false
-                                        )
-                                        openDeck(baseQ.topic, listOf(newItem) + topicListState.questions, newItem.id)
-                                    },
-                                    onGenerateMore = { count ->
-                                        val sampleQ = topicListState.questions.firstOrNull()
-                                        val baseMood = sampleQ?.mood ?: Mood.DEEP
-                                        val baseCat = sampleQ?.categoryId ?: "personal_growth"
-                                        aiViewModel.generateMoreForDeck(
-                                            deckTitle = topicListState.title,
-                                            partnerLabel = snapshot.prefs.defaultPartner.label,
-                                            moodLabel = baseMood.label,
-                                            existingQuestions = topicListState.questions.map { it.text },
-                                            count = count,
-                                            onCardsReady = { cards ->
-                                                val stamp = System.currentTimeMillis()
-                                                val newItems = cards.mapIndexed { idx, c ->
-                                                    QuestionItem(
-                                                        id = "ai_list_more_${stamp}_$idx",
-                                                        text = c.question,
-                                                        followUp = c.followUp,
-                                                        categoryId = baseCat,
-                                                        subCategoryId = "ai",
-                                                        topic = topicListState.title.take(22),
-                                                        mood = baseMood,
-                                                        type = QuestionType.OPEN,
-                                                        depth = sampleQ?.depth ?: DepthLevel.MEDIUM,
-                                                        partners = listOf(snapshot.prefs.defaultPartner),
-                                                        isCustom = false
-                                                    )
-                                                }
-                                                viewModel.appendQuestionsToTopicList(newItems)
-                                            }
-                                        )
-                                    }
+                                    onToggleSave = viewModel::toggleSave
                                 )
                             }
 
@@ -527,8 +347,6 @@ fun TalkDeckApp(
                                 val related = remember(currentQ?.id, snapshot.questions) {
                                     currentQ?.let { viewModel.relatedQuestions(it) } ?: emptyList()
                                 }
-                                val currentAiState = currentQ?.let { deckQuestionAiStates[it.id] }
-                                    ?: com.example.ui.viewmodel.DeckQuestionAiState()
                                 QuestionDeckScreen(
                                     deck = deckState,
                                     snapshot = snapshot,
@@ -536,12 +354,7 @@ fun TalkDeckApp(
                                     isSpeakingFlow = viewModel.audioHelper.isSpeaking,
                                     activeSoundFlow = viewModel.audioHelper.activeSound,
                                     relatedQuestions = related,
-                                    questionAiState = currentAiState,
-                                    moreQuestionsState = moreQuestionsState,
-                                    onBack = {
-                                        aiViewModel.clearMoreQuestionsError()
-                                        navController.popBackStack()
-                                    },
+                                    onBack = { navController.popBackStack() },
                                     onNext = viewModel::nextCard,
                                     onPrev = viewModel::prevCard,
                                     onRandom = viewModel::randomCardInDeck,
@@ -560,75 +373,6 @@ fun TalkDeckApp(
                                     onResetTimer = viewModel::resetTimer,
                                     onOpenRelated = { rq ->
                                         openDeck(rq.topic, listOf(rq) + related.filter { it.id != rq.id }, rq.id)
-                                    },
-                                    onOpenAiRelated = { card, mood ->
-                                        val newItem = QuestionItem(
-                                            id = "ai_rel_${System.nanoTime()}",
-                                            text = card.question,
-                                            followUp = card.followUp,
-                                            categoryId = currentQ?.categoryId ?: "personal_growth",
-                                            subCategoryId = "ai",
-                                            topic = currentQ?.topic ?: "AI Related",
-                                            mood = mood,
-                                            type = QuestionType.OPEN,
-                                            depth = currentQ?.depth ?: DepthLevel.MEDIUM,
-                                            partners = listOf(snapshot.prefs.defaultPartner),
-                                            isCustom = false
-                                        )
-                                        viewModel.appendQuestionsToDeck(listOf(newItem))
-                                    },
-                                    onSuggestAnswers = { q, forceReload ->
-                                        aiViewModel.toggleSuggestAnswers(
-                                            questionId = q.id,
-                                            questionText = q.text,
-                                            partnerLabel = snapshot.prefs.defaultPartner.label,
-                                            moodLabel = q.mood.label,
-                                            forceReload = forceReload
-                                        )
-                                    },
-                                    onShowRelatedQuestions = { q, forceReload ->
-                                        aiViewModel.toggleRelatedQuestions(
-                                            questionId = q.id,
-                                            questionText = q.text,
-                                            partnerLabel = snapshot.prefs.defaultPartner.label,
-                                            moodLabel = q.mood.label,
-                                            forceReload = forceReload
-                                        )
-                                    },
-                                    onGenerateMoreQuestions = { count ->
-                                        val baseMood = currentQ?.mood ?: Mood.DEEP
-                                        val baseCat = currentQ?.categoryId ?: "personal_growth"
-                                        val baseTopic = currentQ?.topic ?: deckState.title.take(22)
-                                        aiViewModel.generateMoreForDeck(
-                                            deckTitle = deckState.title,
-                                            partnerLabel = snapshot.prefs.defaultPartner.label,
-                                            moodLabel = baseMood.label,
-                                            existingQuestions = deckState.questions.map { it.text },
-                                            count = count,
-                                            onCardsReady = { cards ->
-                                                val stamp = System.currentTimeMillis()
-                                                val newItems = cards.mapIndexed { idx, c ->
-                                                    QuestionItem(
-                                                        id = "ai_more_${stamp}_$idx",
-                                                        text = c.question,
-                                                        followUp = c.followUp,
-                                                        categoryId = baseCat,
-                                                        subCategoryId = "ai",
-                                                        topic = baseTopic,
-                                                        mood = baseMood,
-                                                        type = QuestionType.OPEN,
-                                                        depth = currentQ?.depth ?: DepthLevel.MEDIUM,
-                                                        partners = listOf(snapshot.prefs.defaultPartner),
-                                                        isCustom = false
-                                                    )
-                                                }
-                                                viewModel.appendQuestionsToDeck(newItems)
-                                            }
-                                        )
-                                    },
-                                    onSendToAi = { qText ->
-                                        viewModel.sendQuestionToAi(qText)
-                                        navController.navigate(Routes.AI_ASSISTANT)
                                     }
                                 )
                             }
@@ -756,30 +500,6 @@ fun TalkDeckApp(
                                 )
                             }
 
-                            composable(Routes.AI_ASSISTANT) {
-                                AiAssistantScreen(
-                                    uiState = aiState,
-                                    defaultPartner = snapshot.prefs.defaultPartner,
-                                    prefillQuestion = aiPrefill,
-                                    onConsumePrefill = viewModel::consumeAiPrefill,
-                                    onGenerate = aiViewModel::runTool,
-                                    onSaveToMyCards = { qText, fText, mood ->
-                                        viewModel.saveCustomQuestion(
-                                            id = null,
-                                            text = qText,
-                                            followUp = fText,
-                                            categoryId = "personal_growth",
-                                            topic = "AI Saved",
-                                            mood = mood,
-                                            type = QuestionType.OPEN,
-                                            depth = DepthLevel.MEDIUM
-                                        )
-                                    },
-                                    onSaveAllToMyCards = saveGeneratedCards,
-                                    onPlayAsDeck = playGeneratedDeck,
-                                    onBack = { navController.popBackStack() }
-                                )
-                            }
                         }
                     }
                 }
@@ -833,7 +553,7 @@ private fun TalkDeckDrawerSheet(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                Icons.Rounded.AutoAwesome,
+                                Icons.Rounded.Forum,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
@@ -913,33 +633,9 @@ private fun TalkDeckDrawerSheet(
                 label = "Topics",
                 icon = Icons.Rounded.Category,
                 selected = currentRoute == Routes.CATEGORIES,
-                badge = "$topicCount + AI",
+                badge = "$topicCount",
                 testTag = "drawer_topics",
                 onClick = { onNavigate(Routes.CATEGORIES, true) }
-            )
-            // Highlighted shortcut directly to the AI topic generator in Topics
-            NavigationDrawerItem(
-                label = {
-                    Column {
-                        Text("AI Topic Maker", fontWeight = FontWeight.SemiBold)
-                        Text(
-                            "Type any topic, get questions",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                        )
-                    }
-                },
-                icon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) },
-                selected = currentRoute == Routes.CUSTOM_TOPIC_AI,
-                onClick = { onNavigate(Routes.CUSTOM_TOPIC_AI, false) },
-                colors = NavigationDrawerItemDefaults.colors(
-                    unselectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                    unselectedIconColor = MaterialTheme.colorScheme.primary,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurface
-                ),
-                modifier = Modifier
-                    .padding(horizontal = 4.dp, vertical = 2.dp)
-                    .testTag("drawer_ai_topic_maker")
             )
             DrawerItemRow(
                 label = "Random Mix",
@@ -1019,13 +715,6 @@ private fun TalkDeckDrawerSheet(
                 selected = currentRoute == Routes.SEARCH,
                 testTag = "drawer_search",
                 onClick = { onNavigate(Routes.SEARCH, false) }
-            )
-            DrawerItemRow(
-                label = "AI Talk Helper",
-                icon = Icons.Rounded.AutoAwesome,
-                selected = currentRoute == Routes.AI_ASSISTANT,
-                testTag = "drawer_ai_helper",
-                onClick = { onNavigate(Routes.AI_ASSISTANT, false) }
             )
             DrawerItemRow(
                 label = "Settings",

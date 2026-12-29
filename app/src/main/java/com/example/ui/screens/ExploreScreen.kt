@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Favorite
@@ -71,7 +70,6 @@ fun ExploreScreen(
     onOpenSelfDiscovery: () -> Unit,
     onOpenChallenges: () -> Unit,
     onOpenWheel: () -> Unit,
-    onOpenAi: () -> Unit,
     onSaveToggle: (String) -> Unit,
     onOpenMenu: () -> Unit = {}
 ) {
@@ -187,28 +185,6 @@ fun ExploreScreen(
                         modifier = Modifier.weight(1f).testTag("explore_wheel_tile"),
                         onClick = onOpenWheel
                     )
-                }
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .clickable(onClick = onOpenAi)
-                        .testTag("explore_ai_tile"),
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    border = BorderStroke(1.dp, AmberSpark.copy(alpha = 0.4f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = AmberSpark, modifier = Modifier.size(28.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("AI Talk Helper", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                            Text("Create, rewrite, or rescue any talk (optional, needs internet)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f))
-                        }
-                    }
                 }
             }
         }

@@ -16,8 +16,6 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,7 +34,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -45,8 +42,6 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.Forum
-import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -59,8 +54,6 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -74,7 +67,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -89,28 +81,20 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.data.model.Mood
 import com.example.data.model.QuestionItem
-import com.example.data.repository.GeneratedCard
 import com.example.ui.components.CollectionPickerDialog
 import com.example.ui.components.CompactQuestionCard
 import com.example.ui.components.DepthDots
 import com.example.ui.components.MoodPill
 import com.example.ui.components.NoteEditorDialog
 import com.example.ui.components.TalkDeckTopBar
-import com.example.ui.viewmodel.DeckAiPanel
-import com.example.ui.viewmodel.DeckQuestionAiState
 import com.example.ui.viewmodel.DeckState
-import com.example.ui.viewmodel.MoreQuestionsState
 import com.example.ui.viewmodel.TalkDeckSnapshot
 import com.example.ui.viewmodel.TimerState
 import com.example.util.AmbientSound
 import com.example.util.ShareAndNotificationHelper
 import kotlinx.coroutines.flow.StateFlow
 
-private val moreCounts = listOf(3, 5, 8, 10)
-
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QuestionDeckScreen(
     deck: DeckState,
@@ -119,8 +103,6 @@ fun QuestionDeckScreen(
     isSpeakingFlow: StateFlow<Boolean>,
     activeSoundFlow: StateFlow<AmbientSound>,
     relatedQuestions: List<QuestionItem>,
-    questionAiState: DeckQuestionAiState = DeckQuestionAiState(),
-    moreQuestionsState: MoreQuestionsState = MoreQuestionsState(),
     onBack: () -> Unit,
     onNext: () -> Unit,
     onPrev: () -> Unit,
@@ -138,31 +120,23 @@ fun QuestionDeckScreen(
     onSetTimer: (Int) -> Unit,
     onToggleTimer: () -> Unit,
     onResetTimer: () -> Unit,
-    onOpenRelated: (QuestionItem) -> Unit,
-    onOpenAiRelated: (GeneratedCard, Mood) -> Unit = { _, _ -> },
-    onSuggestAnswers: (QuestionItem, Boolean) -> Unit = { _, _ -> },
-    onShowRelatedQuestions: (QuestionItem, Boolean) -> Unit = { _, _ -> },
-    onGenerateMoreQuestions: (Int) -> Unit = {},
-    onSendToAi: (String) -> Unit
+    onOpenRelated: (QuestionItem) -> Unit
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     val isSpeaking by isSpeakingFlow.collectAsState()
     val activeSound by activeSoundFlow.collectAsState()
-
     val question = deck.currentQuestion ?: return
-    val state = snapshot.questionStates[question.id]
-    val isSaved = state?.isSaved == true
-    val isDiscussed = state?.isDiscussed == true
-    val note = state?.note.orEmpty()
+    val questionState = snapshot.questionStates[question.id]
+    val isSaved = questionState?.isSaved == true
+    val isDiscussed = questionState?.isDiscussed == true
+    val note = questionState?.note.orEmpty()
 
     var showCollectionDialog by remember { mutableStateOf(false) }
     var showNoteDialog by remember { mutableStateOf(false) }
     var showAudioBar by remember { mutableStateOf(false) }
     var dragAccum by remember { mutableFloatStateOf(0f) }
-    var moreCount by remember { mutableIntStateOf(5) }
-
-    val selectedCols = remember(snapshot.collectionItems, question.id) {
+    val selectedCollections = remember(snapshot.collectionItems, question.id) {
         snapshot.collectionItems.filter { it.questionId == question.id }.map { it.collectionId }.toSet()
     }
 
@@ -183,167 +157,73 @@ fun QuestionDeckScreen(
                 actions = {
                     if (!deck.isFinished) {
                         IconButton(onClick = { showAudioBar = !showAudioBar }) {
-                            Icon(
-                                if (showAudioBar) Icons.Rounded.ExpandLess else Icons.Rounded.Timer,
-                                contentDescription = "Audio and Timer"
-                            )
+                            Icon(Icons.Rounded.Timer, contentDescription = "Audio and timer")
                         }
-                    }
-                    IconButton(onClick = { onSendToAi(question.text) }) {
-                        Icon(
-                            Icons.Rounded.AutoAwesome,
-                            contentDescription = "More AI tools",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
                     }
                 }
             )
         }
 
-        // End-of-Deck View with Generate More Questions
         if (deck.isFinished) {
             item {
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("deck_finished_card"),
+                    modifier = Modifier.fillMaxWidth().testTag("deck_finished_card"),
                     shape = RoundedCornerShape(30.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
                     tonalElevation = 4.dp
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
+                        modifier = Modifier.fillMaxWidth().padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CheckCircle,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(34.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(44.dp)
+                        )
                         Text(
                             text = "You finished this deck!",
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "You went through all ${deck.questions.size} questions in ${deck.title}. Want AI to keep the talk going with brand-new questions?",
+                            text = "You explored all ${deck.questions.size} questions in ${deck.title}. Pick another topic or come back to these later.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
-
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = "How many more questions?",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                moreCounts.forEach { count ->
-                                    FilterChip(
-                                        selected = moreCount == count,
-                                        onClick = { moreCount = count },
-                                        label = { Text("$count") },
-                                        enabled = !moreQuestionsState.isLoading
-                                    )
-                                }
-                            }
-                        }
-
-                        if (moreQuestionsState.error != null) {
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.75f)
-                            ) {
-                                Text(
-                                    text = moreQuestionsState.error,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.padding(12.dp),
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-
-                        Button(
-                            onClick = { onGenerateMoreQuestions(moreCount) },
-                            enabled = !moreQuestionsState.isLoading,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(54.dp)
-                                .testTag("deck_generate_more_button"),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            if (moreQuestionsState.isLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    strokeWidth = 2.5.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text("Writing $moreCount new questions...")
-                            } else {
-                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Generate $moreCount More Questions")
-                            }
-                        }
-
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             OutlinedButton(
                                 onClick = onPrev,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp),
+                                modifier = Modifier.weight(1f).height(48.dp),
                                 shape = RoundedCornerShape(14.dp)
                             ) {
                                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Last Card")
+                                Text("Last card")
                             }
                             OutlinedButton(
                                 onClick = onRestartDeck,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("deck_restart_button"),
+                                modifier = Modifier.weight(1f).height(48.dp).testTag("deck_restart_button"),
                                 shape = RoundedCornerShape(14.dp)
                             ) {
                                 Icon(Icons.Rounded.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Start Over")
+                                Text("Start over")
                             }
                         }
-
-                        TextButton(onClick = onBack) {
-                            Text("Back")
-                        }
+                        TextButton(onClick = onBack) { Text("Back") }
                     }
                 }
             }
         } else {
-            // Optional Audio + Timer + Relaxing Sound Drawer
             item {
                 AnimatedVisibility(visible = showAudioBar) {
                     Surface(
@@ -362,14 +242,13 @@ fun QuestionDeckScreen(
                                 Icon(Icons.Rounded.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                                 Text(
                                     text = String.format("%02d:%02d", timer.remainingSeconds / 60, timer.remainingSeconds % 60),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    style = MaterialTheme.typography.headlineSmall
                                 )
                                 Spacer(modifier = Modifier.weight(1f))
-                                listOf(30 to "30s", 60 to "1m", 180 to "3m").forEach { (sec, label) ->
+                                listOf(30 to "30s", 60 to "1m", 180 to "3m").forEach { (seconds, label) ->
                                     FilterChip(
-                                        selected = timer.totalSeconds == sec,
-                                        onClick = { onSetTimer(sec) },
+                                        selected = timer.totalSeconds == seconds,
+                                        onClick = { onSetTimer(seconds) },
                                         label = { Text(label) }
                                     )
                                 }
@@ -383,7 +262,6 @@ fun QuestionDeckScreen(
                                     Icon(Icons.Rounded.Refresh, contentDescription = "Reset timer")
                                 }
                             }
-
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -404,7 +282,6 @@ fun QuestionDeckScreen(
                 }
             }
 
-            // Main Swipeable Question Card
             item {
                 AnimatedContent(
                     targetState = question,
@@ -413,7 +290,7 @@ fun QuestionDeckScreen(
                             (fadeOut() + slideOutHorizontally { -it / 5 })
                     },
                     label = "question_card_anim"
-                ) { q ->
+                ) { current ->
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -425,13 +302,13 @@ fun QuestionDeckScreen(
                                         dragAccum = 0f
                                     },
                                     onDragCancel = { dragAccum = 0f },
-                                    onHorizontalDrag = { _, dragAmount -> dragAccum += dragAmount }
+                                    onHorizontalDrag = { _, amount -> dragAccum += amount }
                                 )
                             }
                             .testTag("active_question_card"),
                         shape = RoundedCornerShape(30.dp),
                         color = MaterialTheme.colorScheme.surfaceContainer,
-                        border = BorderStroke(1.2.dp, q.mood.accentColor.copy(alpha = 0.45f)),
+                        border = BorderStroke(1.2.dp, current.mood.accentColor.copy(alpha = 0.45f)),
                         tonalElevation = 4.dp
                     ) {
                         Box(
@@ -439,8 +316,8 @@ fun QuestionDeckScreen(
                                 .fillMaxWidth()
                                 .background(
                                     Brush.verticalGradient(
-                                        colors = listOf(
-                                            q.mood.accentColor.copy(alpha = 0.14f),
+                                        listOf(
+                                            current.mood.accentColor.copy(alpha = 0.14f),
                                             MaterialTheme.colorScheme.surfaceContainer,
                                             MaterialTheme.colorScheme.surfaceContainer
                                         )
@@ -457,25 +334,23 @@ fun QuestionDeckScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    MoodPill(mood = q.mood)
-                                    DepthDots(depth = q.depth)
+                                    MoodPill(mood = current.mood)
+                                    DepthDots(depth = current.depth)
                                 }
                                 Spacer(modifier = Modifier.height(10.dp))
                                 Text(
-                                    text = "${q.topic} · ${q.type.label}",
+                                    text = "${current.topic} · ${current.type.label}",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.height(26.dp))
                                 Text(
-                                    text = q.text,
+                                    text = current.text,
                                     style = MaterialTheme.typography.displaySmall,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     textAlign = TextAlign.Center
                                 )
                                 Spacer(modifier = Modifier.height(24.dp))
-
-                                // Follow-up Reveal
                                 AnimatedVisibility(visible = deck.followUpRevealed) {
                                     Surface(
                                         modifier = Modifier.fillMaxWidth(),
@@ -493,15 +368,13 @@ fun QuestionDeckScreen(
                                             )
                                             Spacer(modifier = Modifier.height(6.dp))
                                             Text(
-                                                text = q.followUp,
+                                                text = current.followUp,
                                                 style = MaterialTheme.typography.titleMedium,
-                                                color = MaterialTheme.colorScheme.onSurface,
                                                 textAlign = TextAlign.Center
                                             )
                                         }
                                     }
                                 }
-
                                 Spacer(modifier = Modifier.height(10.dp))
                                 TextButton(
                                     onClick = onToggleFollowUp,
@@ -513,9 +386,8 @@ fun QuestionDeckScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(if (deck.followUpRevealed) "Hide Follow-up" else "Show Follow-up")
+                                    Text(if (deck.followUpRevealed) "Hide follow-up" else "Show follow-up")
                                 }
-
                                 if (note.isNotBlank()) {
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Surface(
@@ -530,10 +402,9 @@ fun QuestionDeckScreen(
                                         )
                                     }
                                 }
-
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = "Swipe left/right to move cards",
+                                    text = "Swipe left or right to move cards",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                 )
@@ -543,318 +414,37 @@ fun QuestionDeckScreen(
                 }
             }
 
-            // Per-Question AI Helper: TWO separate buttons (not everything at once!)
-            item {
-                val answersActive = questionAiState.activePanel == DeckAiPanel.ANSWERS
-                val relatedActive = questionAiState.activePanel == DeckAiPanel.RELATED
-
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+            if (relatedQuestions.isNotEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
-                        if (answersActive) {
-                            FilledTonalButton(
-                                onClick = { onSuggestAnswers(question, false) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("deck_suggest_answer_button"),
-                                shape = RoundedCornerShape(15.dp)
-                            ) {
-                                Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Suggest Answer", maxLines = 1)
-                            }
-                        } else {
-                            OutlinedButton(
-                                onClick = { onSuggestAnswers(question, false) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("deck_suggest_answer_button"),
-                                shape = RoundedCornerShape(15.dp)
-                            ) {
-                                Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Suggest Answer", maxLines = 1)
-                            }
-                        }
-
-                        if (relatedActive) {
-                            FilledTonalButton(
-                                onClick = { onShowRelatedQuestions(question, false) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("deck_related_questions_button"),
-                                shape = RoundedCornerShape(15.dp)
-                            ) {
-                                Icon(Icons.Rounded.Forum, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Related Questions", maxLines = 1)
-                            }
-                        } else {
-                            OutlinedButton(
-                                onClick = { onShowRelatedQuestions(question, false) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("deck_related_questions_button"),
-                                shape = RoundedCornerShape(15.dp)
-                            ) {
-                                Icon(Icons.Rounded.Forum, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Related Questions", maxLines = 1)
-                            }
-                        }
-                    }
-
-                    // Only show the ONE selected panel
-                    AnimatedVisibility(visible = answersActive) {
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Lightbulb,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Text(
-                                            text = "Suggested Answers",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    }
-                                    TextButton(
-                                        onClick = { onSuggestAnswers(question, true) },
-                                        enabled = !questionAiState.answersLoading
-                                    ) {
-                                        Text("Refresh")
-                                    }
-                                }
-
-                                when {
-                                    questionAiState.answersLoading -> {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp)
-                                            Text(
-                                                "Thinking of answer ideas...",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-
-                                    questionAiState.answersError != null -> {
-                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            Text(
-                                                text = questionAiState.answersError,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.error
-                                            )
-                                            TextButton(onClick = { onSuggestAnswers(question, true) }) {
-                                                Text("Retry")
-                                            }
-                                        }
-                                    }
-
-                                    else -> {
-                                        questionAiState.answers.forEach { idea ->
-                                            Surface(
-                                                shape = RoundedCornerShape(14.dp),
-                                                color = MaterialTheme.colorScheme.surfaceContainer,
-                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Column(
-                                                        modifier = Modifier.weight(1f),
-                                                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                                                    ) {
-                                                        Text(
-                                                            text = idea.style.uppercase(),
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            color = MaterialTheme.colorScheme.primary
-                                                        )
-                                                        Text(
-                                                            text = idea.answer,
-                                                            style = MaterialTheme.typography.bodyMedium,
-                                                            color = MaterialTheme.colorScheme.onSurface
-                                                        )
-                                                    }
-                                                    IconButton(
-                                                        onClick = {
-                                                            ShareAndNotificationHelper.copyText(context, idea.answer)
-                                                            Toast.makeText(context, "Answer copied!", Toast.LENGTH_SHORT).show()
-                                                        }
-                                                    ) {
-                                                        Icon(
-                                                            Icons.Rounded.ContentCopy,
-                                                            contentDescription = "Copy answer",
-                                                            modifier = Modifier.size(18.dp)
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    AnimatedVisibility(visible = relatedActive) {
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f))
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Forum,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.secondary,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Text(
-                                            text = "Related Questions",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    }
-                                    TextButton(
-                                        onClick = { onShowRelatedQuestions(question, true) },
-                                        enabled = !questionAiState.relatedLoading
-                                    ) {
-                                        Text("More AI")
-                                    }
-                                }
-
-                                if (questionAiState.relatedLoading) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp)
-                                        Text(
-                                            "Finding related questions...",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-
-                                if (questionAiState.relatedError != null) {
-                                    Text(
-                                        text = questionAiState.relatedError,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                }
-
-                                if (questionAiState.related.isNotEmpty()) {
-                                    questionAiState.related.forEach { card ->
-                                        Surface(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .clickable { onOpenAiRelated(card, question.mood) },
-                                            shape = RoundedCornerShape(14.dp),
-                                            color = MaterialTheme.colorScheme.surfaceContainer,
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                                        ) {
-                                            Column(
-                                                modifier = Modifier.padding(12.dp),
-                                                verticalArrangement = Arrangement.spacedBy(3.dp)
-                                            ) {
-                                                Text(
-                                                    text = "AI PICK",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.secondary
-                                                )
-                                                Text(
-                                                    text = card.question,
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                if (relatedQuestions.isNotEmpty()) {
-                                    if (questionAiState.related.isNotEmpty()) {
-                                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                    }
-                                    Text(
-                                        text = "From your library",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    relatedQuestions.forEach { rq ->
-                                        val rs = snapshot.questionStates[rq.id]
-                                        CompactQuestionCard(
-                                            question = rq,
-                                            isSaved = rs?.isSaved == true,
-                                            isDiscussed = rs?.isDiscussed == true,
-                                            onClick = { onOpenRelated(rq) },
-                                            onSaveToggle = { onToggleSave(rq.id) }
-                                        )
-                                    }
-                                }
+                            Text(
+                                text = "More from your library",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            relatedQuestions.take(4).forEach { related ->
+                                val state = snapshot.questionStates[related.id]
+                                CompactQuestionCard(
+                                    question = related,
+                                    isSaved = state?.isSaved == true,
+                                    isDiscussed = state?.isDiscussed == true,
+                                    onClick = { onOpenRelated(related) },
+                                    onSaveToggle = { onToggleSave(related.id) }
+                                )
                             }
                         }
                     }
                 }
             }
 
-            // Prev / Random / Next Navigation Row
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -864,10 +454,7 @@ fun QuestionDeckScreen(
                     OutlinedButton(
                         onClick = onPrev,
                         enabled = deck.currentIndex > 0,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp)
-                            .testTag("deck_prev_button"),
+                        modifier = Modifier.weight(1f).height(52.dp).testTag("deck_prev_button"),
                         shape = RoundedCornerShape(16.dp)
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
@@ -875,33 +462,19 @@ fun QuestionDeckScreen(
                         Text("Back")
                     }
                     Surface(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onRandom)
-                            .testTag("deck_random_button"),
+                        modifier = Modifier.size(52.dp).clip(CircleShape).clickable(onClick = onRandom).testTag("deck_random_button"),
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.secondaryContainer
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Rounded.Shuffle,
-                                contentDescription = "Random card",
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
+                            Icon(Icons.Rounded.Shuffle, contentDescription = "Random card")
                         }
                     }
                     Button(
                         onClick = onNext,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp)
-                            .testTag("deck_next_button"),
+                        modifier = Modifier.weight(1f).height(52.dp).testTag("deck_next_button"),
                         shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
+                        colors = ButtonDefaults.buttonColors()
                     ) {
                         Text(if (deck.isLastCard) "Finish" else "Next")
                         Spacer(modifier = Modifier.width(4.dp))
@@ -913,7 +486,6 @@ fun QuestionDeckScreen(
                 }
             }
 
-            // Utility Action Grid (Save, Discussed, Collect, Read Aloud, Copy, Share, Note, More AI)
             item {
                 Surface(
                     shape = RoundedCornerShape(22.dp),
@@ -939,7 +511,7 @@ fun QuestionDeckScreen(
                             DeckIconAction(
                                 icon = Icons.Rounded.CreateNewFolder,
                                 label = "Collect",
-                                active = selectedCols.isNotEmpty(),
+                                active = selectedCollections.isNotEmpty(),
                                 modifier = Modifier.weight(1f).testTag("deck_collect_button"),
                                 onClick = { showCollectionDialog = true }
                             )
@@ -949,10 +521,10 @@ fun QuestionDeckScreen(
                                 active = isSpeaking,
                                 modifier = Modifier.weight(1f).testTag("deck_listen_button"),
                                 onClick = {
-                                    val textToRead = if (deck.followUpRevealed) {
+                                    val text = if (deck.followUpRevealed) {
                                         "${question.text} Follow up: ${question.followUp}"
                                     } else question.text
-                                    onSpeak(textToRead)
+                                    onSpeak(text)
                                 }
                             )
                         }
@@ -961,7 +533,10 @@ fun QuestionDeckScreen(
                                 icon = Icons.Rounded.ContentCopy,
                                 label = "Copy",
                                 modifier = Modifier.weight(1f).testTag("deck_copy_button"),
-                                onClick = { ShareAndNotificationHelper.copyText(context, question.text) }
+                                onClick = {
+                                    ShareAndNotificationHelper.copyText(context, question.text)
+                                    Toast.makeText(context, "Question copied!", Toast.LENGTH_SHORT).show()
+                                }
                             )
                             DeckIconAction(
                                 icon = Icons.Rounded.Share,
@@ -981,12 +556,6 @@ fun QuestionDeckScreen(
                                 modifier = Modifier.weight(1f),
                                 onClick = { showNoteDialog = true }
                             )
-                            DeckIconAction(
-                                icon = Icons.Rounded.AutoAwesome,
-                                label = "More AI",
-                                modifier = Modifier.weight(1f).testTag("deck_ai_help_button"),
-                                onClick = { onSendToAi(question.text) }
-                            )
                         }
                     }
                 }
@@ -997,10 +566,10 @@ fun QuestionDeckScreen(
     if (showCollectionDialog) {
         CollectionPickerDialog(
             collections = snapshot.collections,
-            selectedCollectionIds = selectedCols,
-            onToggleCollection = { colId, add ->
-                if (add) onAddToCollection(colId, question.id)
-                else onRemoveFromCollection(colId, question.id)
+            selectedCollectionIds = selectedCollections,
+            onToggleCollection = { collectionId, add ->
+                if (add) onAddToCollection(collectionId, question.id)
+                else onRemoveFromCollection(collectionId, question.id)
             },
             onCreateNew = onCreateCollection,
             onDismiss = { showCollectionDialog = false }

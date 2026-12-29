@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.EmojiEvents
@@ -85,7 +84,6 @@ fun HomeScreen(
     onOpenGames: () -> Unit,
     onOpenChallenges: () -> Unit,
     onOpenWheel: () -> Unit,
-    onOpenAi: () -> Unit,
     onSaveToggle: (String) -> Unit,
     onOpenMenu: () -> Unit = {}
 ) {
@@ -225,7 +223,7 @@ fun HomeScreen(
             )
         }
 
-        // Quick Action Row (Random, Wheel, AI Helper)
+        // Quick Action Row
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -265,26 +263,6 @@ fun HomeScreen(
                         Icon(Icons.Rounded.Casino, contentDescription = null, tint = TealWave, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(5.dp))
                         Text("Wheel", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                    }
-                }
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable(onClick = onOpenAi)
-                        .testTag("home_ai_button"),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = RoseHeart, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text("AI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onTertiaryContainer)
                     }
                 }
             }

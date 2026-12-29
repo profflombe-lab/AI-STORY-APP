@@ -49,8 +49,7 @@ data class DeckState(
 
 data class TopicListState(
     val title: String = "Topic",
-    val questions: List<QuestionItem> = emptyList(),
-    val isAiGenerated: Boolean = false
+    val questions: List<QuestionItem> = emptyList()
 )
 
 data class TimerState(
@@ -167,9 +166,6 @@ class TalkDeckViewModel(
     val timerState: StateFlow<TimerState> = _timerState.asStateFlow()
     private var timerJob: Job? = null
 
-    private val _aiPrefillQuestion = MutableStateFlow("")
-    val aiPrefillQuestion: StateFlow<String> = _aiPrefillQuestion.asStateFlow()
-
     val couplesPrompts = repo.couplesPrompts
     val groupGamePrompts = repo.groupGamePrompts
     val quizzes = repo.quizzes
@@ -203,17 +199,11 @@ class TalkDeckViewModel(
         }
     }
 
-    fun openTopicList(title: String, questions: List<QuestionItem>, isAiGenerated: Boolean = false) {
+    fun openTopicList(title: String, questions: List<QuestionItem>) {
         _topicListState.value = TopicListState(
             title = title,
-            questions = questions,
-            isAiGenerated = isAiGenerated
+            questions = questions
         )
-    }
-
-    fun appendQuestionsToTopicList(newQuestions: List<QuestionItem>) {
-        if (newQuestions.isEmpty()) return
-        _topicListState.update { it.copy(questions = it.questions + newQuestions) }
     }
 
     fun openFilteredRandom(
@@ -302,24 +292,6 @@ class TalkDeckViewModel(
         moveToDeckIndex(0)
     }
 
-    fun appendQuestionsToDeck(newQuestions: List<QuestionItem>) {
-        if (newQuestions.isEmpty()) return
-        val oldSize = _deckState.value.questions.size
-        val firstNew = newQuestions.first()
-        audioHelper.stopSpeaking()
-        audioHelper.hapticClick(snapshot.value.prefs.hapticsEnabled, strong = true)
-        _deckState.update {
-            it.copy(
-                questions = it.questions + newQuestions,
-                currentIndex = oldSize,
-                followUpRevealed = false,
-                isFinished = false,
-                lastQuestionIds = (it.lastQuestionIds + firstNew.id).takeLast(12)
-            )
-        }
-        viewModelScope.launch { repo.markViewed(firstNew) }
-    }
-
     fun randomCardInDeck() {
         val current = _deckState.value
         if (current.questions.size <= 1) return
@@ -380,14 +352,6 @@ class TalkDeckViewModel(
                 score
             }
             .take(10)
-    }
-
-    fun sendQuestionToAi(text: String) {
-        _aiPrefillQuestion.value = text
-    }
-
-    fun consumeAiPrefill() {
-        _aiPrefillQuestion.value = ""
     }
 
     // Actions

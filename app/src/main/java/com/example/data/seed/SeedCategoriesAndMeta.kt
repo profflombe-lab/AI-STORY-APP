@@ -215,6 +215,62 @@ object SeedCategoriesAndMeta {
                 SubCategory("tough_tradeoffs", "Tough Trade-Offs", "Choosing wisely when both options cost you"),
                 SubCategory("deep_understanding", "Understanding People", "Reading hearts, patterns, and behavior")
             )
+        ),
+        Category(
+            id = "health_wellbeing",
+            name = "Health & Wellbeing",
+            shortName = "Wellbeing",
+            description = "Rest, movement, balance, and caring for your whole self.",
+            iconKey = "spa",
+            accentColor = EmeraldGrowth,
+            subCategories = listOf(
+                SubCategory("healthy_habits", "Healthy Habits", "Small routines that support your days"),
+                SubCategory("rest_balance", "Rest & Balance", "Making room to recharge and reset"),
+                SubCategory("body_mind", "Body & Mind", "How your physical and emotional worlds connect"),
+                SubCategory("wellbeing_goals", "Wellbeing Goals", "The kind of health you want to build")
+            )
+        ),
+        Category(
+            id = "learning_curiosity",
+            name = "Learning & Curiosity",
+            shortName = "Learning",
+            description = "New skills, school memories, big questions, and lifelong learning.",
+            iconKey = "lightbulb",
+            accentColor = SkyTech,
+            subCategories = listOf(
+                SubCategory("new_skills", "New Skills", "Things you would love to learn"),
+                SubCategory("school_days", "School Days", "Teachers, lessons, and classroom memories"),
+                SubCategory("big_questions", "Big Questions", "Ideas that keep your mind curious"),
+                SubCategory("learning_style", "Learning Style", "How you discover and remember things")
+            )
+        ),
+        Category(
+            id = "nature_environment",
+            name = "Nature & Environment",
+            shortName = "Nature",
+            description = "The outdoors, animals, seasons, and caring for our shared home.",
+            iconKey = "park",
+            accentColor = TealWave,
+            subCategories = listOf(
+                SubCategory("outdoor_memories", "Outdoor Memories", "Places and moments outside"),
+                SubCategory("animals", "Animals", "Wildlife, pets, and animal encounters"),
+                SubCategory("seasons_weather", "Seasons & Weather", "How the natural world shapes your mood"),
+                SubCategory("caring_for_earth", "Caring for Earth", "Choices that protect our environment")
+            )
+        ),
+        Category(
+            id = "hobbies_everyday",
+            name = "Hobbies & Everyday Joy",
+            shortName = "Everyday",
+            description = "Free time, favorite routines, simple pleasures, and little joys.",
+            iconKey = "interests",
+            accentColor = AmberSpark,
+            subCategories = listOf(
+                SubCategory("free_time", "Free Time", "How you like to spend an open afternoon"),
+                SubCategory("simple_joys", "Simple Joys", "Small things that make ordinary days better"),
+                SubCategory("personal_style", "Personal Style", "The little choices that feel like you"),
+                SubCategory("daily_routines", "Daily Routines", "Your favorite parts of an ordinary day")
+            )
         )
     )
 

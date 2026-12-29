@@ -8,16 +8,11 @@ import androidx.lifecycle.ViewModelProvider
 import com.example.data.local.PreferencesManager
 import com.example.data.local.TalkDeckDatabase
 import com.example.data.repository.TalkDeckRepository
-import com.example.ui.viewmodel.AiAssistantViewModel
 import com.example.ui.viewmodel.TalkDeckViewModel
-import com.example.util.configureAppCheck
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        // Configure Firebase App Check with launch intent before any UI or Firebase operations
-        configureAppCheck(this, intent)
 
         enableEdgeToEdge()
 
@@ -28,16 +23,9 @@ class MainActivity : ComponentActivity() {
             this,
             TalkDeckViewModel.Factory(repo, applicationContext)
         )[TalkDeckViewModel::class.java]
-        val aiViewModel = ViewModelProvider(
-            this,
-            AiAssistantViewModel.Factory(applicationContext)
-        )[AiAssistantViewModel::class.java]
 
         setContent {
-            TalkDeckApp(
-                viewModel = viewModel,
-                aiViewModel = aiViewModel
-            )
+            TalkDeckApp(viewModel = viewModel)
         }
     }
 }
