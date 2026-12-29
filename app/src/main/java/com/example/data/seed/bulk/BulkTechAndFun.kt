@@ -13,18 +13,18 @@ object BulkTechAndFun {
         bq(id, "fun_entertainment", sub, topic, mood, type, depth, bulkFriendPartners, text, followUp)
 
     val techQuestions: List<QuestionItem> = listOf(
-        t("bt_01", "ai_future", "AI", Mood.INTELLECTUAL, QuestionType.OPEN, DepthLevel.MEDIUM, "What part of your daily life do you happily hand over to AI—and what stays strictly human?", "Where does AI creep you out?"),
-        t("bt_02", "ai_future", "AI", Mood.CONTROVERSIAL, QuestionType.BELIEF, DepthLevel.MEDIUM, "Will AI make people smarter because of easy answers, or lazier because nobody thinks deeply?", "Are you seeing both already?"),
-        t("bt_03", "ai_future", "AI", Mood.DIRECT, QuestionType.OPEN, DepthLevel.MEDIUM, "Would you trust an AI doctor over a tired human doctor for a big diagnosis?", "What does the human bring that code can't?"),
-        t("bt_04", "ai_future", "AI", Mood.THOUGHT_PROVOKING, QuestionType.OPEN, DepthLevel.DEEP, "If AI writes love letters, poems, and apologies, do the words still mean anything?", "Why does effort matter behind words?"),
-        t("bt_05", "ai_future", "AI", Mood.CONTROVERSIAL, QuestionType.BELIEF, DepthLevel.DEEP, "Is it fair for companies to train AI on artists' work without paying them?", "Where do you draw the copyright line?"),
-        t("bt_06", "ai_future", "AI", Mood.INTELLECTUAL, QuestionType.OPEN, DepthLevel.MEDIUM, "Which jobs feel totally safe from robots twenty years from now?", "And which hyped jobs vanish fastest?"),
-        t("bt_07", "ai_future", "AI", Mood.FUNNY, QuestionType.OPEN, DepthLevel.LIGHT, "What embarrassing or weird task have you secretly asked AI to help you word?", "Did the other person notice?"),
-        t("bt_08", "ai_future", "AI", Mood.DEEP, QuestionType.OPEN, DepthLevel.DEEP, "If a machine imitates friendship so well it feels real, is lonely people using it healthy or sad?", "What is real friendship made of?"),
-        t("bt_09", "ai_future", "AI", Mood.DIRECT, QuestionType.OPEN, DepthLevel.MEDIUM, "Should schools ban AI homework completely or teach kids how to question it?", "What skill matters most if answers are free?"),
-        t("bt_10", "ai_future", "AI", Mood.THOUGHT_PROVOKING, QuestionType.HYPOTHETICAL, DepthLevel.MEDIUM, "If you could clone your brain into an AI helper after you're gone, would your family want it?", "Would it bring comfort or stop grief?"),
-        t("bt_11", "ai_future", "AI", Mood.SERIOUS, QuestionType.OPEN, DepthLevel.DEEP, "When deepfakes look 100% real, how will ordinary people ever trust video proof again?", "What habits keep you grounded?"),
-        t("bt_12", "ai_future", "AI", Mood.INTELLECTUAL, QuestionType.OPEN, DepthLevel.MEDIUM, "If robots take over half of human work, should everyone get paid less hours or panic?", "What would humans do with free Tuesdays?"),
+        t("bt_01", "tech_future", "Technology", Mood.INTELLECTUAL, QuestionType.OPEN, DepthLevel.MEDIUM, "What part of your daily life do you happily hand over to smart devices—and what stays strictly human?", "Where do you draw the line?"),
+        t("bt_02", "tech_future", "Technology", Mood.CONTROVERSIAL, QuestionType.BELIEF, DepthLevel.MEDIUM, "Do easy answers online make people smarter, or less likely to think deeply?", "Are you seeing both already?"),
+        t("bt_03", "tech_future", "Technology", Mood.DIRECT, QuestionType.OPEN, DepthLevel.MEDIUM, "Would you trust a computer-assisted diagnosis over a doctor's judgment?", "What does a human bring that software can't?"),
+        t("bt_04", "tech_future", "Technology", Mood.THOUGHT_PROVOKING, QuestionType.OPEN, DepthLevel.DEEP, "If a computer helps write a love letter or apology, do the words still feel personal?", "Why does effort matter behind words?"),
+        t("bt_05", "tech_future", "Technology", Mood.CONTROVERSIAL, QuestionType.BELIEF, DepthLevel.DEEP, "Is it fair for companies to use artists' work without paying them?", "Where do you draw the line?"),
+        t("bt_06", "tech_future", "Technology", Mood.INTELLECTUAL, QuestionType.OPEN, DepthLevel.MEDIUM, "Which jobs feel safe from automation twenty years from now?", "And which jobs might change the most?"),
+        t("bt_07", "tech_future", "Technology", Mood.FUNNY, QuestionType.OPEN, DepthLevel.LIGHT, "What embarrassing or weird message have you asked a friend to help you word?", "Did the other person notice?"),
+        t("bt_08", "tech_future", "Technology", Mood.DEEP, QuestionType.OPEN, DepthLevel.DEEP, "If a virtual character feels like a real friend, is spending time with it healthy or lonely?", "What is real friendship made of?"),
+        t("bt_09", "tech_future", "Technology", Mood.DIRECT, QuestionType.OPEN, DepthLevel.MEDIUM, "Should schools limit online answer tools or teach students how to question what they read?", "What skill matters most when answers are easy to find?"),
+        t("bt_10", "tech_future", "Technology", Mood.THOUGHT_PROVOKING, QuestionType.HYPOTHETICAL, DepthLevel.MEDIUM, "If you could leave a lifelike recording of yourself for your family, would they find it comforting?", "Could it ever feel like too much?"),
+        t("bt_11", "tech_future", "Technology", Mood.SERIOUS, QuestionType.OPEN, DepthLevel.DEEP, "When edited videos look completely real, how can people decide what to trust?", "What habits help you check a story?"),
+        t("bt_12", "tech_future", "Technology", Mood.INTELLECTUAL, QuestionType.OPEN, DepthLevel.MEDIUM, "If machines did half of today's work, how should people share the benefits?", "What would you do with a free day?"),
         t("bt_13", "social_media", "Social Media", Mood.DIRECT, QuestionType.OPEN, DepthLevel.MEDIUM, "If likes and follower counts vanished tomorrow, who would suddenly stop posting?", "Would you post more or less?"),
         t("bt_14", "social_media", "Social Media", Mood.RESPECTFUL_HARD, QuestionType.OPEN, DepthLevel.MEDIUM, "Be honest: which app secretly makes you compare your life and feel worse?", "Why haven't you deleted it yet?"),
         t("bt_15", "social_media", "Social Media", Mood.FUNNY, QuestionType.OPEN, DepthLevel.LIGHT, "What kind of post makes you hit mute in under two seconds?", "Subtle bragging or vague drama quotes?"),
@@ -60,7 +60,7 @@ object BulkTechAndFun {
         t("bt_45", "debates", "Big Debates", Mood.CONTROVERSIAL, QuestionType.BELIEF, DepthLevel.MEDIUM, "Is extreme free speech worth protecting even ugly opinions?", "Who should ever be trusted to draw the line?"),
         t("bt_46", "debates", "Big Debates", Mood.CONTROVERSIAL, QuestionType.BELIEF, DepthLevel.DEEP, "Do modern cities make life richer with options or lonelier with crowds?", "Which lifestyle fits your soul?"),
         t("bt_47", "debates", "Big Debates", Mood.CONTROVERSIAL, QuestionType.BELIEF, DepthLevel.MEDIUM, "Should tipping culture vanish and wages just be included honestly in prices?", "Would service get better or worse?"),
-        t("bt_48", "ai_future", "AI", Mood.INTELLECTUAL, QuestionType.HYPOTHETICAL, DepthLevel.MEDIUM, "If you could erase one modern invention permanently to make humans happier, which dies first?", "What happens the week after it's gone?")
+        t("bt_48", "tech_future", "Technology", Mood.INTELLECTUAL, QuestionType.HYPOTHETICAL, DepthLevel.MEDIUM, "If you could erase one modern invention permanently to make people happier, which would you choose?", "What would happen the week after it's gone?")
     )
 
     val funQuestions: List<QuestionItem> = listOf(

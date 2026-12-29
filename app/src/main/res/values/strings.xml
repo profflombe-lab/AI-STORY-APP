@@ -22,8 +22,6 @@
     <string name="action_hide_follow_up">Hide Follow-up</string>
     <string name="action_listen">Read Aloud</string>
     <string name="action_stop_audio">Stop Reading</string>
-    <string name="ai_helper_title">AI Talk Helper</string>
-    <string name="ai_offline_note">Core decks work offline. Internet is only used for AI Helper.</string>
     <string name="privacy_note">No account needed. Your saved cards, notes, and custom topics stay private on this phone.</string>
     <string name="copied_to_clipboard">Copied!</string>
     <string name="export_success">Backup saved</string>

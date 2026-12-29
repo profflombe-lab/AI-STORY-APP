@@ -32,7 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
@@ -133,7 +133,7 @@ fun CustomTopicAiScreen(
             onBack = handleBack,
             actions = {
                 TextButton(onClick = onOpenMoreAiTools) {
-                    Text("More AI")
+                    Text("More Ideas")
                 }
             }
         )
@@ -182,7 +182,7 @@ fun CustomTopicAiScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Icon(
-                                    Icons.Rounded.AutoAwesome,
+                                    Icons.Rounded.Lightbulb,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(16.dp)
@@ -351,7 +351,7 @@ fun CustomTopicAiScreen(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
-                                text = "AI will open them as a numbered list where you can copy, share, get answers, or switch to the deck.",
+                                text = "Your question ideas will open as a numbered list where you can copy, share, see answer ideas, or switch to the deck.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -474,7 +474,7 @@ fun CustomTopicAiScreen(
                         Text("Writing $selectedCount questions...")
                     }
                     else -> {
-                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Generate $selectedCount Questions")
                     }

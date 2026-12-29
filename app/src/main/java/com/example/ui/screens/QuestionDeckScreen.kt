@@ -36,7 +36,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -191,8 +191,8 @@ fun QuestionDeckScreen(
                     }
                     IconButton(onClick = { onSendToAi(question.text) }) {
                         Icon(
-                            Icons.Rounded.AutoAwesome,
-                            contentDescription = "More AI tools",
+                            Icons.Rounded.Lightbulb,
+                            contentDescription = "More conversation ideas",
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -241,7 +241,7 @@ fun QuestionDeckScreen(
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "You went through all ${deck.questions.size} questions in ${deck.title}. Want AI to keep the talk going with brand-new questions?",
+                            text = "You went through all ${deck.questions.size} questions in ${deck.title}. Want a few more questions to keep the talk going?",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -301,7 +301,7 @@ fun QuestionDeckScreen(
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text("Writing $moreCount new questions...")
                             } else {
-                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
+                                Icon(Icons.Rounded.Lightbulb, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("Generate $moreCount More Questions")
                             }
@@ -769,7 +769,7 @@ fun QuestionDeckScreen(
                                         onClick = { onShowRelatedQuestions(question, true) },
                                         enabled = !questionAiState.relatedLoading
                                     ) {
-                                        Text("More AI")
+                                        Text("More Ideas")
                                     }
                                 }
 
@@ -814,7 +814,7 @@ fun QuestionDeckScreen(
                                                 verticalArrangement = Arrangement.spacedBy(3.dp)
                                             ) {
                                                 Text(
-                                                    text = "AI PICK",
+                                                    text = "QUESTION IDEA",
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.secondary
                                                 )
@@ -913,7 +913,7 @@ fun QuestionDeckScreen(
                 }
             }
 
-            // Utility Action Grid (Save, Discussed, Collect, Read Aloud, Copy, Share, Note, More AI)
+            // Utility Action Grid (Save, Discussed, Collect, Read Aloud, Copy, Share, Note, More Ideas)
             item {
                 Surface(
                     shape = RoundedCornerShape(22.dp),
@@ -982,8 +982,8 @@ fun QuestionDeckScreen(
                                 onClick = { showNoteDialog = true }
                             )
                             DeckIconAction(
-                                icon = Icons.Rounded.AutoAwesome,
-                                label = "More AI",
+                                icon = Icons.Rounded.Lightbulb,
+                                label = "More Ideas",
                                 modifier = Modifier.weight(1f).testTag("deck_ai_help_button"),
                                 onClick = { onSendToAi(question.text) }
                             )

@@ -93,11 +93,11 @@ object SeedCategoriesAndMeta {
             id = "modern_tech",
             name = "Modern Life & Tech",
             shortName = "Modern",
-            description = "AI, social media, phones, and how the world is changing.",
+            description = "Technology, social media, phones, and how the world is changing.",
             iconKey = "devices",
             accentColor = SkyTech,
             subCategories = listOf(
-                SubCategory("ai_future", "AI & Future", "Smart machines and human life"),
+                SubCategory("tech_future", "Technology & Future", "Smart machines and human life"),
                 SubCategory("social_media", "Social Media", "Likes, envy, and staying real online"),
                 SubCategory("digital_habits", "Phone Habits", "Attention, rest, and real-world focus"),
                 SubCategory("debates", "Big Debates", "Topics where smart people disagree")

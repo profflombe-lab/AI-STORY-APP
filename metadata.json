@@ -1,6 +1,6 @@
 {
   "name": "TalkDeck",
-  "description": "A conversation discovery platform with rich question decks, couples mode, group games, scenarios, self-discovery quizzes, challenges, question wheel, and an optional AI conversation helper.",
+  "description": "An offline conversation app with rich question decks, couples mode, group games, scenarios, self-discovery quizzes, challenges, question wheel, and hand-written conversation ideas.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
