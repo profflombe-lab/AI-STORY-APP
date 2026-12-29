@@ -279,7 +279,7 @@ fun SettingsScreen(
                         Text("Privacy First", style = MaterialTheme.typography.titleMedium)
                     }
                     Text(
-                        "No account needed. All saved cards, custom topics, notes, and progress stay private on this phone. Internet is only used when you tap AI Talk Helper.",
+                        "No account needed. Saved cards, custom topics, notes, and progress stay private on this phone. Conversation ideas are available offline.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

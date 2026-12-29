@@ -21,7 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.EmojiEvents
@@ -225,7 +225,7 @@ fun HomeScreen(
             )
         }
 
-        // Quick Action Row (Random, Wheel, AI Helper)
+        // Quick Action Row (Random, Wheel, Ideas)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -282,9 +282,9 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = RoseHeart, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Lightbulb, contentDescription = null, tint = RoseHeart, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(5.dp))
-                        Text("AI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                        Text("Ideas", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onTertiaryContainer)
                     }
                 }
             }

@@ -22,7 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
@@ -97,8 +97,8 @@ fun AiAssistantScreen(
     ) {
         item {
             TalkDeckTopBar(
-                title = "AI Talk Helper",
-                subtitle = "Optional helper · Core decks work offline",
+                title = "Conversation Ideas",
+                subtitle = "Ready-made questions and sample answers · Works offline",
                 onBack = onBack
             )
         }
@@ -193,12 +193,12 @@ fun AiAssistantScreen(
                         modifier = Modifier.fillMaxWidth().height(52.dp).testTag("ai_generate_button"),
                         shape = RoundedCornerShape(16.dp)
                     ) {
-                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
+                        Icon(Icons.Rounded.Lightbulb, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         val btnLabel = when {
-                            uiState is AiUiState.Loading -> "Thinking..."
-                            mode == AiToolMode.GENERATE -> "Generate $questionCount Questions"
-                            else -> "Ask AI Helper"
+                            uiState is AiUiState.Loading -> "Finding ideas..."
+                            mode == AiToolMode.GENERATE -> "Show $questionCount Questions"
+                            else -> "Show Ideas"
                         }
                         Text(btnLabel)
                     }
@@ -215,7 +215,7 @@ fun AiAssistantScreen(
                         color = MaterialTheme.colorScheme.surfaceVariant
                     ) {
                         Text(
-                            "Tip: You can save any AI question directly into your personal My Cards library so you can use it offline later!",
+                            "Choose a topic to browse ready-made questions, or get sample answers for a question.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(14.dp)
@@ -250,7 +250,7 @@ fun AiAssistantScreen(
                     ) {
                         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("AI Result", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.weight(1f))
+                                Text("Conversation Ideas", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.weight(1f))
                                 IconButton(onClick = { ShareAndNotificationHelper.copyText(context, text) }) {
                                     Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy")
                                 }

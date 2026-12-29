@@ -24,7 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.BookmarkBorder
@@ -119,7 +119,7 @@ fun TopicQuestionsScreen(
             TalkDeckTopBar(
                 title = topicList.title,
                 subtitle = if (topicList.isAiGenerated) {
-                    "AI topic · ${topicList.questions.size} numbered questions"
+                    "Custom topic · ${topicList.questions.size} numbered questions"
                 } else {
                     "${topicList.questions.size} numbered questions"
                 },
@@ -520,7 +520,7 @@ fun TopicQuestionsScreen(
                                         onClick = { onShowRelatedQuestions(q, true) },
                                         enabled = !aiState.relatedLoading
                                     ) {
-                                        Text("More AI")
+                                        Text("More Ideas")
                                     }
                                 }
                                 when {
@@ -630,7 +630,7 @@ fun TopicQuestionsScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Generating $moreCount more...")
                         } else {
-                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Generate $moreCount More Questions")
                         }

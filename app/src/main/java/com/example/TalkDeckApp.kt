@@ -29,7 +29,7 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Category
@@ -204,7 +204,7 @@ fun TalkDeckApp(
                     text = c.question,
                     followUp = c.followUp,
                     categoryId = "personal_growth",
-                    topic = topicTitle.take(22).ifBlank { "AI Saved" },
+                    topic = topicTitle.take(22).ifBlank { "Saved Ideas" },
                     mood = mood,
                     type = QuestionType.OPEN,
                     depth = DepthLevel.MEDIUM
@@ -221,7 +221,7 @@ fun TalkDeckApp(
                     followUp = c.followUp,
                     categoryId = "personal_growth",
                     subCategoryId = "ai",
-                    topic = topicTitle.take(22).ifBlank { "AI Topic" },
+                    topic = topicTitle.take(22).ifBlank { "Custom Topic" },
                     mood = mood,
                     type = QuestionType.OPEN,
                     depth = DepthLevel.MEDIUM,
@@ -233,12 +233,12 @@ fun TalkDeckApp(
 
         val playGeneratedDeck: (String, List<GeneratedCard>, Mood) -> Unit = { topicTitle, cards, mood ->
             val tempDeck = buildAiQuestionItems(topicTitle, cards, mood)
-            openDeck(topicTitle.ifBlank { "AI Topic Deck" }, tempDeck, tempDeck.firstOrNull()?.id)
+            openDeck(topicTitle.ifBlank { "Custom Topic Deck" }, tempDeck, tempDeck.firstOrNull()?.id)
         }
 
         val openGeneratedTopicList: (String, List<GeneratedCard>, Mood) -> Unit = { topicTitle, cards, mood ->
             val items = buildAiQuestionItems(topicTitle, cards, mood)
-            openTopicList(topicTitle.ifBlank { "AI Topic" }, items, true)
+            openTopicList(topicTitle.ifBlank { "Custom Topic" }, items, true)
         }
 
         LaunchedEffect(pendingAutoDeck?.id) {
@@ -434,7 +434,7 @@ fun TalkDeckApp(
                                                 text = q.text,
                                                 followUp = q.followUp,
                                                 categoryId = q.categoryId,
-                                                topic = topicListState.title.take(22).ifBlank { "AI Saved" },
+                                                topic = topicListState.title.take(22).ifBlank { "Saved Ideas" },
                                                 mood = q.mood,
                                                 type = q.type,
                                                 depth = q.depth
@@ -568,7 +568,7 @@ fun TalkDeckApp(
                                             followUp = card.followUp,
                                             categoryId = currentQ?.categoryId ?: "personal_growth",
                                             subCategoryId = "ai",
-                                            topic = currentQ?.topic ?: "AI Related",
+                                            topic = currentQ?.topic ?: "Related Ideas",
                                             mood = mood,
                                             type = QuestionType.OPEN,
                                             depth = currentQ?.depth ?: DepthLevel.MEDIUM,
@@ -769,7 +769,7 @@ fun TalkDeckApp(
                                             text = qText,
                                             followUp = fText,
                                             categoryId = "personal_growth",
-                                            topic = "AI Saved",
+                                            topic = "Saved Ideas",
                                             mood = mood,
                                             type = QuestionType.OPEN,
                                             depth = DepthLevel.MEDIUM
@@ -833,7 +833,7 @@ private fun TalkDeckDrawerSheet(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                Icons.Rounded.AutoAwesome,
+                                Icons.Rounded.Lightbulb,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
@@ -913,15 +913,15 @@ private fun TalkDeckDrawerSheet(
                 label = "Topics",
                 icon = Icons.Rounded.Category,
                 selected = currentRoute == Routes.CATEGORIES,
-                badge = "$topicCount + AI",
+                badge = "$topicCount",
                 testTag = "drawer_topics",
                 onClick = { onNavigate(Routes.CATEGORIES, true) }
             )
-            // Highlighted shortcut directly to the AI topic generator in Topics
+            // Shortcut to the offline custom-topic question picker
             NavigationDrawerItem(
                 label = {
                     Column {
-                        Text("AI Topic Maker", fontWeight = FontWeight.SemiBold)
+                        Text("Create a Topic", fontWeight = FontWeight.SemiBold)
                         Text(
                             "Type any topic, get questions",
                             style = MaterialTheme.typography.labelSmall,
@@ -929,7 +929,7 @@ private fun TalkDeckDrawerSheet(
                         )
                     }
                 },
-                icon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) },
+                icon = { Icon(Icons.Rounded.Lightbulb, contentDescription = null) },
                 selected = currentRoute == Routes.CUSTOM_TOPIC_AI,
                 onClick = { onNavigate(Routes.CUSTOM_TOPIC_AI, false) },
                 colors = NavigationDrawerItemDefaults.colors(
@@ -939,7 +939,7 @@ private fun TalkDeckDrawerSheet(
                 ),
                 modifier = Modifier
                     .padding(horizontal = 4.dp, vertical = 2.dp)
-                    .testTag("drawer_ai_topic_maker")
+                    .testTag("drawer_custom_topic")
             )
             DrawerItemRow(
                 label = "Random Mix",
@@ -1021,10 +1021,10 @@ private fun TalkDeckDrawerSheet(
                 onClick = { onNavigate(Routes.SEARCH, false) }
             )
             DrawerItemRow(
-                label = "AI Talk Helper",
-                icon = Icons.Rounded.AutoAwesome,
+                label = "Conversation Ideas",
+                icon = Icons.Rounded.Lightbulb,
                 selected = currentRoute == Routes.AI_ASSISTANT,
-                testTag = "drawer_ai_helper",
+                testTag = "drawer_conversation_ideas",
                 onClick = { onNavigate(Routes.AI_ASSISTANT, false) }
             )
             DrawerItemRow(

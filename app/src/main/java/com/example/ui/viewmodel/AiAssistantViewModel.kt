@@ -1,19 +1,13 @@
 package com.example.ui.viewmodel
 
-import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.data.repository.AiConversationRepository
-import com.example.data.repository.AiErrorKind
-import com.example.data.repository.AiServiceException
 import com.example.data.repository.AnswerAndSimilarResult
+import com.example.data.repository.ConversationIdeasRepository
 import com.example.data.repository.GeneratedCard
 import com.example.data.repository.SuggestedAnswer
-import com.google.firebase.ai.type.QuotaExceededException
-import com.google.firebase.ai.type.RequestTimeoutException
-import com.google.firebase.ai.type.ServerException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,13 +15,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.json.JSONException
-import java.net.ConnectException
-import java.net.NoRouteToHostException
-import java.net.SocketTimeoutException
-import java.net.UnknownHostException
 
-private const val TAG = "AiAssistantVM"
+private const val TAG = "ConversationIdeasVM"
 
 enum class AiToolMode(val label: String, val shortDesc: String, val hint: String) {
     ANSWERS_SIMILAR("Answers & Similar", "Sample replies plus related questions", "Paste any question for answer ideas"),
@@ -94,13 +83,13 @@ sealed interface AiUiState {
 }
 
 class AiAssistantViewModel(
-    private val aiRepo: AiConversationRepository = AiConversationRepository()
+    private val ideasRepo: ConversationIdeasRepository = ConversationIdeasRepository()
 ) : ViewModel() {
 
-    class Factory(private val appContext: Context) : ViewModelProvider.Factory {
+    class Factory : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return AiAssistantViewModel(AiConversationRepository(appContext.applicationContext)) as T
+            return AiAssistantViewModel() as T
         }
     }
 
@@ -151,7 +140,7 @@ class AiAssistantViewModel(
             try {
                 when (mode) {
                     AiToolMode.ANSWERS_SIMILAR -> {
-                        val result = aiRepo.suggestAnswersAndSimilar(
+                        val result = ideasRepo.suggestAnswersAndSimilar(
                             question = cleanInput,
                             partnerLabel = partnerLabel,
                             moodLabel = moodLabel
@@ -172,7 +161,7 @@ class AiAssistantViewModel(
                             else ->
                                 "Give $safeCount easy, warm conversation starters for '$cleanInput' with $partnerLabel ($moodLabel mood). Use simple English."
                         }
-                        val cards = aiRepo.generateCards(prompt, count = safeCount)
+                        val cards = ideasRepo.generateCards(prompt, count = safeCount)
                         if (cards.isEmpty()) {
                             _uiState.value = AiUiState.Error("No cards came back. Please try again.")
                         } else {
@@ -205,23 +194,23 @@ class AiAssistantViewModel(
                                 "Create a simple 5-day conversation challenge for '$cleanInput' with $partnerLabel. Give Day 1 to Day 5 with one easy action or question each day."
                             else -> cleanInput
                         }
-                        val full = aiRepo.streamText(prompt) { chunk ->
+                        val full = ideasRepo.streamText(prompt) { chunk ->
                             _uiState.value = AiUiState.StreamingText(chunk)
                         }
                         if (full.isBlank()) {
-                            _uiState.value = AiUiState.Error("AI returned an empty answer. Please try again.")
+                            _uiState.value = AiUiState.Error("No text ideas were prepared. Please try again.")
                         } else {
                             _uiState.value = AiUiState.TextResult(full)
                         }
                     }
                 }
             } catch (e: TimeoutCancellationException) {
-                Log.e(TAG, "AI request timed out", e)
+                Log.e(TAG, "Local idea selection timed out", e)
                 _uiState.value = AiUiState.Error(mapAiErrorMessage(e))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "AI request failed", e)
+                Log.e(TAG, "Local idea selection failed", e)
                 _uiState.value = AiUiState.Error(mapAiErrorMessage(e))
             }
         }
@@ -253,7 +242,7 @@ class AiAssistantViewModel(
 
         viewModelScope.launch {
             try {
-                val list = aiRepo.suggestAnswersOnly(questionText, partnerLabel, moodLabel)
+                val list = ideasRepo.suggestAnswersOnly(questionText, partnerLabel, moodLabel)
                 _deckQuestionAiStates.update { map ->
                     val latest = map[questionId] ?: DeckQuestionAiState(activePanel = DeckAiPanel.ANSWERS)
                     map + (questionId to latest.copy(
@@ -274,7 +263,7 @@ class AiAssistantViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Suggest answers failed", e)
+                Log.e(TAG, "Preparing suggested answers failed", e)
                 _deckQuestionAiStates.update { map ->
                     val latest = map[questionId] ?: DeckQuestionAiState(activePanel = DeckAiPanel.ANSWERS)
                     map + (questionId to latest.copy(
@@ -312,7 +301,7 @@ class AiAssistantViewModel(
 
         viewModelScope.launch {
             try {
-                val list = aiRepo.generateRelatedQuestions(questionText, partnerLabel, moodLabel, count = 4)
+                val list = ideasRepo.generateRelatedQuestions(questionText, partnerLabel, moodLabel, count = 4)
                 _deckQuestionAiStates.update { map ->
                     val latest = map[questionId] ?: DeckQuestionAiState(activePanel = DeckAiPanel.RELATED)
                     map + (questionId to latest.copy(
@@ -333,7 +322,7 @@ class AiAssistantViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Related questions failed", e)
+                Log.e(TAG, "Preparing related questions failed", e)
                 _deckQuestionAiStates.update { map ->
                     val latest = map[questionId] ?: DeckQuestionAiState(activePanel = DeckAiPanel.RELATED)
                     map + (questionId to latest.copy(
@@ -361,7 +350,7 @@ class AiAssistantViewModel(
                 val prompt = "Create $safeCount brand-new, original, open-ended questions in simplest everyday English " +
                     "for the deck topic '$deckTitle' (talking with $partnerLabel, mood: $moodLabel). " +
                     if (avoidList.isNotBlank()) "Do NOT repeat or closely copy these already-asked questions: $avoidList." else ""
-                val cards = aiRepo.generateCards(prompt, count = safeCount)
+                val cards = ideasRepo.generateCards(prompt, count = safeCount)
                 if (cards.isEmpty()) {
                     _moreQuestionsState.value = MoreQuestionsState(
                         isLoading = false,
@@ -380,7 +369,7 @@ class AiAssistantViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Generate more failed", e)
+                Log.e(TAG, "Preparing more questions failed", e)
                 _moreQuestionsState.value = MoreQuestionsState(
                     isLoading = false,
                     error = mapAiErrorMessage(e)
@@ -395,47 +384,6 @@ class AiAssistantViewModel(
 }
 
 internal fun mapAiErrorMessage(e: Exception): String {
-    val raw = e.message.orEmpty().lowercase()
-
-    if (e is AiServiceException) {
-        return when (e.kind) {
-            AiErrorKind.NOT_INITIALIZED ->
-                "AI Helper is not ready on this device right now. Restart the app and try again — all built-in TalkDeck decks still work offline."
-            AiErrorKind.EMPTY_RESPONSE ->
-                "The AI returned an empty answer. Please tap Retry to try again."
-        }
-    }
-
-    if (e is IllegalStateException && ("firebaseapp" in raw || "not initialized" in raw)) {
-        return "AI Helper is not ready on this device right now. Restart the app and try again — all built-in TalkDeck decks still work offline."
-    }
-
-    if (e is TimeoutCancellationException || e is RequestTimeoutException || e is SocketTimeoutException || "timed out" in raw || "timeout" in raw) {
-        return "AI Helper took too long to respond. Please check your internet connection and try again."
-    }
-
-    val causeChain = generateSequence<Throwable>(e) { it.cause }.toList()
-    if (causeChain.any { it is UnknownHostException || it is ConnectException || it is NoRouteToHostException } ||
-        "unable to resolve host" in raw || "failed to connect" in raw || "network is unreachable" in raw
-    ) {
-        return "No internet connection. Connect to the internet to use AI Helper — all built-in TalkDeck decks still work offline."
-    }
-
-    if (e is QuotaExceededException || "429" in raw || "quota" in raw || "resource_exhausted" in raw || "too many requests" in raw) {
-        return "AI Helper is temporarily busy (usage limit reached). Please wait a moment and try again."
-    }
-
-    if ("app check" in raw || "403" in raw || "401" in raw || "unauthenticated" in raw || "permission_denied" in raw) {
-        return "AI Helper could not verify access right now. Make sure the app is up to date and try again."
-    }
-
-    if (e is ServerException || "503" in raw || "504" in raw || "unavailable" in raw || "overloaded" in raw) {
-        return "The AI service is temporarily unavailable. Please try again shortly — all built-in decks still work offline."
-    }
-
-    if (e is JSONException) {
-        return "The AI reply could not be read properly. Please try again."
-    }
-
-    return "Could not reach AI Helper right now. Check your internet and try again — all built-in TalkDeck decks still work offline."
+    return e.message?.takeIf { it.isNotBlank() }
+        ?: "Couldn't prepare those ideas. Please try again."
 }
