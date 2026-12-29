@@ -83,7 +83,8 @@ fun LibraryScreen(
     onDeleteCustomQuestion: (String) -> Unit,
     onClearHistory: () -> Unit,
     onExportJson: suspend () -> String,
-    onImportJson: suspend (String) -> Int
+    onImportJson: suspend (String) -> Int,
+    onOpenMenu: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -135,6 +136,7 @@ fun LibraryScreen(
         TalkDeckTopBar(
             title = "My Library",
             subtitle = "Private on your phone · Export & import anytime",
+            onMenu = onOpenMenu,
             actions = {
                 IconButton(onClick = { exportLauncher.launch("talkdeck_backup.json") }) {
                     Icon(Icons.Rounded.FileUpload, contentDescription = "Export backup")

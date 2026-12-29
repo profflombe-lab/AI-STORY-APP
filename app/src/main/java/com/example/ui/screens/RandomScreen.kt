@@ -46,7 +46,8 @@ import com.example.ui.viewmodel.TalkDeckSnapshot
 fun RandomScreen(
     snapshot: TalkDeckSnapshot,
     onGenerate: (String?, Mood?, Partner?, QuestionType?, DepthLevel?, String) -> Boolean,
-    onOpenWheel: () -> Unit
+    onOpenWheel: () -> Unit,
+    onOpenMenu: () -> Unit = {}
 ) {
     var selectedCatId by remember { mutableStateOf<String?>(null) }
     var selectedMood by remember { mutableStateOf<Mood?>(null) }
@@ -73,7 +74,8 @@ fun RandomScreen(
         item {
             TalkDeckTopBar(
                 title = "Random Mix",
-                subtitle = "Pick filters or go 100% surprise"
+                subtitle = "Pick filters or go 100% surprise",
+                onMenu = onOpenMenu
             )
         }
 

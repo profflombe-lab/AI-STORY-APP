@@ -15,16 +15,16 @@ enum class Mood(val label: String, val shortTip: String, val accentColor: Color)
     ROMANTIC("Romantic", "Warm, sweet, and close", RoseHeart),
     DEEP("Deep", "Honest and thoughtful", LavenderMind),
     SERIOUS("Serious", "Real topics that matter", SkyTech),
-    DIRECT("Direct", "Clear and straight to the point", CoralAlert),
-    NAUGHTY_RESPONSIBLE("Playful & Bold", "Flirty, adult, and respectful", RoseHeart),
+    DIRECT("Direct", "Blunt and straight to the point", CoralAlert),
+    NAUGHTY_RESPONSIBLE("Bold & Spicy", "Flirty, direct, and teasing", RoseHeart),
     EMOTIONAL("Emotional", "Feelings from the heart", AmberSpark),
-    INTELLECTUAL("Smart", "Big ideas and curiosity", TealWave),
-    CONTROVERSIAL("Debate", "Different strong opinions", CoralAlert),
-    CHALLENGING("Challenging", "Hard to answer, worth trying", AmberSpark),
+    INTELLECTUAL("Wisdom", "Clear thinking and smart choices", TealWave),
+    CONTROVERSIAL("Debate", "Strong opposing sides", CoralAlert),
+    CHALLENGING("Challenging", "Hard to dodge, worth trying", AmberSpark),
     CASUAL("Casual", "Easy everyday chat", EmeraldGrowth),
     THOUGHT_PROVOKING("Reflective", "Makes you stop and think", LavenderMind),
     PERSONAL("Personal", "Your own real life story", TealWave),
-    RESPECTFUL_HARD("Uncomfortable", "Hard truths asked with care", SkyTech)
+    RESPECTFUL_HARD("Raw Truth", "No sugar-coating, honest talk", SkyTech)
 }
 
 enum class Partner(val label: String, val groupHint: String) {

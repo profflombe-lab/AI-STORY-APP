@@ -57,9 +57,10 @@ class AiConversationRepository {
 
     private val systemPrompt = content {
         text(
-            "You are TalkDeck Helper. Always write in the simplest, warmest, clearest everyday English. " +
-                "Keep sentences short, natural, respectful, and open-ended. Never encourage harm, manipulation, " +
-                "humiliation, or coercion. Keep bold or romantic prompts mature and consensual."
+            "You are TalkDeck Helper. Always write in crisp, clear, everyday English. " +
+                "Match the exact tone the user asks for: funny, bold, direct, teasing, raw truth, romantic, spicy, or deep wisdom. " +
+                "When asked for bold, teasing, or spicy intimacy topics, be direct and playful without beating around the bush or lecturing, " +
+                "while keeping adult content consensual and non-explicit. Never encourage harm, abuse, or non-consensual behavior."
         )
     }
 
@@ -87,7 +88,7 @@ class AiConversationRepository {
     private fun jsonConfig(level: ThinkingLevel) = generationConfig {
         responseMimeType = "application/json"
         responseSchema = cardListSchema
-        maxOutputTokens = 4096
+        maxOutputTokens = 8192
         thinkingConfig = thinkingConfig {
             thinkingLevel = level
         }
@@ -170,6 +171,45 @@ class AiConversationRepository {
         Firebase.ai.generativeModel(
             modelName = "gemini-3.5-flash-lite",
             generationConfig = answersConfig(ThinkingLevel.MINIMAL),
+            systemInstruction = systemPrompt
+        )
+    }
+
+    private val answersOnlySchema = Schema.obj(
+        properties = mapOf(
+            "suggestedAnswers" to Schema.array(
+                items = Schema.obj(
+                    properties = mapOf(
+                        "style" to Schema.string(description = "Short tone label like Honest, Warm, or Playful"),
+                        "answer" to Schema.string(description = "A natural sample reply in very simple English (1-2 short sentences)")
+                    )
+                ),
+                description = "Sample answers to inspire the user"
+            )
+        )
+    )
+
+    private fun answersOnlyConfig(level: ThinkingLevel) = generationConfig {
+        responseMimeType = "application/json"
+        responseSchema = answersOnlySchema
+        maxOutputTokens = 2048
+        thinkingConfig = thinkingConfig {
+            thinkingLevel = level
+        }
+    }
+
+    private val primaryAnswersOnlyModel: GenerativeModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-4-hydrogen",
+            generationConfig = answersOnlyConfig(ThinkingLevel.LOW),
+            systemInstruction = systemPrompt
+        )
+    }
+
+    private val fallbackAnswersOnlyModel: GenerativeModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-3.5-flash-lite",
+            generationConfig = answersOnlyConfig(ThinkingLevel.MINIMAL),
             systemInstruction = systemPrompt
         )
     }
@@ -279,6 +319,48 @@ class AiConversationRepository {
             }
         }
         return AnswerAndSimilarResult(suggestedAnswers = answers, similarQuestions = similar)
+    }
+
+    suspend fun suggestAnswersOnly(
+        question: String,
+        partnerLabel: String,
+        moodLabel: String
+    ): List<SuggestedAnswer> {
+        val fullPrompt = "For this conversation question: '$question' (talking with $partnerLabel, mood: $moodLabel):\n" +
+            "Give exactly 3 natural sample answers in different styles (for example: Short & Honest, Warm & Deep, Light & Playful).\n" +
+            "Use the simplest, clearest everyday English. Return JSON."
+        val rawJson = runWithFallback(primaryAnswersOnlyModel, fallbackAnswersOnlyModel) { model ->
+            val sb = StringBuilder()
+            model.generateContentStream(fullPrompt).collect { chunk ->
+                sb.append(chunk.text.orEmpty())
+            }
+            sb.toString()
+        }
+        if (rawJson.isBlank()) throw IllegalStateException("AI returned an empty answer.")
+        val root = JSONObject(rawJson)
+        val answersArr = root.getJSONArray("suggestedAnswers")
+        return buildList {
+            for (i in 0 until answersArr.length()) {
+                val o = answersArr.getJSONObject(i)
+                add(
+                    SuggestedAnswer(
+                        style = o.optString("style", "Idea").trim(),
+                        answer = o.getString("answer").trim()
+                    )
+                )
+            }
+        }
+    }
+
+    suspend fun generateRelatedQuestions(
+        question: String,
+        partnerLabel: String,
+        moodLabel: String,
+        count: Int = 4
+    ): List<GeneratedCard> {
+        val prompt = "Someone is looking at this question: '$question' (talking with $partnerLabel, mood: $moodLabel). " +
+            "Create $count fresh, related open-ended questions on a similar theme or feeling in very simple English."
+        return generateCards(prompt, count = count)
     }
 
     suspend fun streamText(

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,7 +32,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +52,7 @@ import com.example.data.model.DepthLevel
 import com.example.data.model.Mood
 import com.example.data.model.Partner
 import com.example.data.model.QuestionType
+import com.example.data.repository.GeneratedCard
 import com.example.ui.components.TalkDeckTopBar
 import com.example.ui.viewmodel.AiToolMode
 import com.example.ui.viewmodel.AiUiState
@@ -62,15 +66,18 @@ fun AiAssistantScreen(
     defaultPartner: Partner,
     prefillQuestion: String,
     onConsumePrefill: () -> Unit,
-    onGenerate: (AiToolMode, String, String, String, RewriteTone) -> Unit,
+    onGenerate: (AiToolMode, String, String, String, RewriteTone, Int) -> Unit,
     onSaveToMyCards: (String, String, Mood) -> Unit,
+    onSaveAllToMyCards: (String, List<GeneratedCard>, Mood) -> Unit,
+    onPlayAsDeck: (String, List<GeneratedCard>, Mood) -> Unit,
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
 
-    var mode by remember { mutableStateOf(AiToolMode.ANSWERS_SIMILAR) }
+    var mode by remember { mutableStateOf(AiToolMode.GENERATE) }
     var input by remember { mutableStateOf("") }
+    var questionCount by remember { mutableStateOf(5) }
     var selectedMood by remember { mutableStateOf(Mood.DEEP) }
     var selectedPartner by remember { mutableStateOf(defaultPartner) }
     var rewriteTone by remember { mutableStateOf(RewriteTone.DEEPER) }
@@ -127,6 +134,32 @@ fun AiAssistantScreen(
                         modifier = Modifier.fillMaxWidth().testTag("ai_prompt_input")
                     )
 
+                    if (mode == AiToolMode.GENERATE || mode == AiToolMode.FOLLOW_UPS || mode == AiToolMode.STARTERS) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                "How many questions? ($questionCount)",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(3, 5, 8, 10, 12, 15).forEach { count ->
+                                    FilterChip(
+                                        selected = questionCount == count,
+                                        onClick = { questionCount = count },
+                                        label = { Text("$count") },
+                                        modifier = Modifier.testTag("ai_count_$count")
+                                    )
+                                }
+                            }
+                            Slider(
+                                value = questionCount.toFloat(),
+                                onValueChange = { questionCount = it.toInt().coerceIn(1, 15) },
+                                valueRange = 1f..15f,
+                                steps = 13,
+                                modifier = Modifier.fillMaxWidth().testTag("ai_count_slider")
+                            )
+                        }
+                    }
+
                     if (mode == AiToolMode.REWRITE) {
                         Text("Make it sound:", style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -155,14 +188,19 @@ fun AiAssistantScreen(
                     Button(
                         enabled = uiState !is AiUiState.Loading,
                         onClick = {
-                            onGenerate(mode, input, selectedPartner.label, selectedMood.label, rewriteTone)
+                            onGenerate(mode, input, selectedPartner.label, selectedMood.label, rewriteTone, questionCount)
                         },
                         modifier = Modifier.fillMaxWidth().height(52.dp).testTag("ai_generate_button"),
                         shape = RoundedCornerShape(16.dp)
                     ) {
                         Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(if (uiState is AiUiState.Loading) "Thinking..." else "Ask AI Helper")
+                        val btnLabel = when {
+                            uiState is AiUiState.Loading -> "Thinking..."
+                            mode == AiToolMode.GENERATE -> "Generate $questionCount Questions"
+                            else -> "Ask AI Helper"
+                        }
+                        Text(btnLabel)
                     }
                 }
             }
@@ -300,6 +338,43 @@ fun AiAssistantScreen(
                 }
             }
             is AiUiState.CardsResult -> {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "${uiState.cards.size} questions on \"${uiState.topicTitle}\"",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    onPlayAsDeck(uiState.topicTitle, uiState.cards, selectedMood)
+                                },
+                                modifier = Modifier.weight(1f).height(48.dp).testTag("ai_play_deck_button"),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Play as Deck")
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    onSaveAllToMyCards(uiState.topicTitle, uiState.cards, selectedMood)
+                                    Toast.makeText(context, "Saved all ${uiState.cards.size} to My Cards!", Toast.LENGTH_SHORT).show()
+                                },
+                                modifier = Modifier.weight(1f).height(48.dp).testTag("ai_save_all_button"),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Save All")
+                            }
+                        }
+                    }
+                }
                 items(uiState.cards) { card ->
                     Surface(
                         shape = RoundedCornerShape(20.dp),

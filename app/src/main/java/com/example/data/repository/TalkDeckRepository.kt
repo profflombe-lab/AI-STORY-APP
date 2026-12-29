@@ -21,9 +21,19 @@ import com.example.data.model.QuestionType
 import com.example.data.model.ScenarioItem
 import com.example.data.seed.SeedCategoriesAndMeta
 import com.example.data.seed.SeedCouplesAndGames
+import com.example.data.seed.SeedQuestionsExtra
 import com.example.data.seed.SeedQuestionsPart1
 import com.example.data.seed.SeedQuestionsPart2
 import com.example.data.seed.SeedScenarios
+import com.example.data.seed.bulk.BulkBoldIntimacy
+import com.example.data.seed.bulk.BulkFaithAndNight
+import com.example.data.seed.bulk.BulkGrowthAndFriends
+import com.example.data.seed.bulk.BulkMoneyAndFamily
+import com.example.data.seed.bulk.BulkRelationships
+import com.example.data.seed.bulk.BulkTeasingTruth
+import com.example.data.seed.bulk.BulkTechAndFun
+import com.example.data.seed.bulk.BulkTravelAndCreate
+import com.example.data.seed.bulk.BulkWisdomUnderstanding
 import com.example.ui.theme.TealWave
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -40,7 +50,24 @@ class TalkDeckRepository(
     private val dao: TalkDeckDao,
     private val prefs: PreferencesManager
 ) {
-    val builtInQuestions: List<QuestionItem> = SeedQuestionsPart1.questions + SeedQuestionsPart2.questions
+    val builtInQuestions: List<QuestionItem> =
+        SeedQuestionsPart1.questions +
+            SeedQuestionsPart2.questions +
+            SeedQuestionsExtra.questions +
+            BulkRelationships.questions +
+            BulkGrowthAndFriends.growthQuestions +
+            BulkGrowthAndFriends.friendshipQuestions +
+            BulkMoneyAndFamily.moneyQuestions +
+            BulkMoneyAndFamily.familyQuestions +
+            BulkTechAndFun.techQuestions +
+            BulkTechAndFun.funQuestions +
+            BulkFaithAndNight.faithQuestions +
+            BulkFaithAndNight.lateNightQuestions +
+            BulkTravelAndCreate.travelQuestions +
+            BulkTravelAndCreate.createQuestions +
+            BulkBoldIntimacy.questions +
+            BulkTeasingTruth.questions +
+            BulkWisdomUnderstanding.questions
     val builtInCategories: List<Category> = SeedCategoriesAndMeta.categories
     val builtInScenarios: List<ScenarioItem> = SeedScenarios.scenarios
     val couplesPrompts = SeedCouplesAndGames.couplesPrompts

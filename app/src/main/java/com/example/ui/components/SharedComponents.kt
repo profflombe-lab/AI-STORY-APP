@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Celebration
@@ -30,7 +31,14 @@ import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.PsychologyAlt
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -74,6 +82,13 @@ fun categoryIcon(iconKey: String): ImageVector = when (iconKey) {
     "family_restroom" -> Icons.Rounded.FamilyRestroom
     "devices" -> Icons.Rounded.Devices
     "celebration" -> Icons.Rounded.Celebration
+    "menu_book" -> Icons.Rounded.MenuBook
+    "bedtime" -> Icons.Rounded.Bedtime
+    "public" -> Icons.Rounded.Public
+    "palette" -> Icons.Rounded.Palette
+    "local_fire_department" -> Icons.Rounded.LocalFireDepartment
+    "psychology_alt" -> Icons.Rounded.PsychologyAlt
+    "school" -> Icons.Rounded.School
     else -> Icons.Rounded.Folder
 }
 
@@ -82,6 +97,7 @@ fun TalkDeckTopBar(
     title: String,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
+    onMenu: (() -> Unit)? = null,
     actions: @Composable () -> Unit = {}
 ) {
     Row(
@@ -90,19 +106,32 @@ fun TalkDeckTopBar(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (onBack != null) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.testTag("top_back_button")
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Back",
-                    tint = MaterialTheme.colorScheme.onBackground
-                )
+        when {
+            onBack != null -> {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.testTag("top_back_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
             }
-        } else {
-            Spacer(modifier = Modifier.width(6.dp))
+            onMenu != null -> {
+                IconButton(
+                    onClick = onMenu,
+                    modifier = Modifier.testTag("top_menu_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Menu,
+                        contentDescription = "Open menu",
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
+            else -> Spacer(modifier = Modifier.width(6.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(

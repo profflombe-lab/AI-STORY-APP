@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
@@ -85,7 +86,8 @@ fun HomeScreen(
     onOpenChallenges: () -> Unit,
     onOpenWheel: () -> Unit,
     onOpenAi: () -> Unit,
-    onSaveToggle: (String) -> Unit
+    onSaveToggle: (String) -> Unit,
+    onOpenMenu: () -> Unit = {}
 ) {
     val greeting = remember {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
@@ -111,6 +113,12 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                IconButton(
+                    onClick = onOpenMenu,
+                    modifier = Modifier.testTag("home_menu_button")
+                ) {
+                    Icon(Icons.Rounded.Menu, contentDescription = "Open menu")
+                }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "$greeting$nameSuffix",

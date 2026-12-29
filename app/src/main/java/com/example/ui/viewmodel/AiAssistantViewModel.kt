@@ -6,18 +6,20 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.repository.AiConversationRepository
 import com.example.data.repository.AnswerAndSimilarResult
 import com.example.data.repository.GeneratedCard
+import com.example.data.repository.SuggestedAnswer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private const val TAG = "AiAssistantVM"
 
 enum class AiToolMode(val label: String, val shortDesc: String, val hint: String) {
     ANSWERS_SIMILAR("Answers & Similar", "Sample replies plus related questions", "Paste any question for answer ideas"),
-    GENERATE("New Cards", "Make fresh questions on any topic", "e.g., trust after a long-distance move"),
+    GENERATE("Topic Deck", "Type any topic and pick how many questions", "e.g., trust, travel dreams, starting a business"),
     FOLLOW_UPS("Follow-Ups", "Deeper next questions to keep going", "Paste a question you just asked"),
     STARTERS("Starters", "Easy warm openers for any hangout", "e.g., dinner with new coworkers"),
     RESCUE("Talk Rescue", "Save a quiet or awkward moment", "e.g., we ran out of things to say on a date"),
@@ -35,12 +37,43 @@ enum class RewriteTone(val label: String) {
     CHALLENGING("Bolder")
 }
 
+enum class DeckAiPanel {
+    NONE,
+    ANSWERS,
+    RELATED
+}
+
+data class DeckQuestionAiState(
+    val activePanel: DeckAiPanel = DeckAiPanel.NONE,
+    val answersLoading: Boolean = false,
+    val answers: List<SuggestedAnswer> = emptyList(),
+    val answersError: String? = null,
+    val relatedLoading: Boolean = false,
+    val related: List<GeneratedCard> = emptyList(),
+    val relatedError: String? = null
+)
+
+data class MoreQuestionsState(
+    val isLoading: Boolean = false,
+    val error: String? = null
+)
+
+data class PendingAutoDeck(
+    val id: Long,
+    val topicTitle: String,
+    val moodLabel: String,
+    val cards: List<GeneratedCard>
+)
+
 sealed interface AiUiState {
     data object Idle : AiUiState
     data object Loading : AiUiState
     data class StreamingText(val text: String) : AiUiState
     data class TextResult(val text: String) : AiUiState
-    data class CardsResult(val cards: List<GeneratedCard>) : AiUiState
+    data class CardsResult(
+        val topicTitle: String,
+        val cards: List<GeneratedCard>
+    ) : AiUiState
     data class AnswersAndSimilarResult(
         val question: String,
         val data: AnswerAndSimilarResult
@@ -55,12 +88,30 @@ class AiAssistantViewModel(
     private val _uiState = MutableStateFlow<AiUiState>(AiUiState.Idle)
     val uiState: StateFlow<AiUiState> = _uiState.asStateFlow()
 
+    private val _pendingAutoDeck = MutableStateFlow<PendingAutoDeck?>(null)
+    val pendingAutoDeck: StateFlow<PendingAutoDeck?> = _pendingAutoDeck.asStateFlow()
+
+    private val _deckQuestionAiStates = MutableStateFlow<Map<String, DeckQuestionAiState>>(emptyMap())
+    val deckQuestionAiStates: StateFlow<Map<String, DeckQuestionAiState>> = _deckQuestionAiStates.asStateFlow()
+
+    private val _moreQuestionsState = MutableStateFlow(MoreQuestionsState())
+    val moreQuestionsState: StateFlow<MoreQuestionsState> = _moreQuestionsState.asStateFlow()
+
+    fun consumePendingAutoDeck() {
+        _pendingAutoDeck.value = null
+    }
+
+    fun clearMoreQuestionsError() {
+        _moreQuestionsState.update { it.copy(error = null) }
+    }
+
     fun runTool(
         mode: AiToolMode,
         input: String,
         partnerLabel: String,
         moodLabel: String,
-        rewriteTone: RewriteTone
+        rewriteTone: RewriteTone,
+        questionCount: Int = 5
     ) {
         val cleanInput = input.trim().ifBlank {
             when (mode) {
@@ -93,19 +144,31 @@ class AiAssistantViewModel(
                         }
                     }
                     AiToolMode.GENERATE, AiToolMode.FOLLOW_UPS, AiToolMode.STARTERS -> {
+                        val safeCount = questionCount.coerceIn(1, 15)
                         val prompt = when (mode) {
                             AiToolMode.GENERATE ->
-                                "Create 4 original, simple-English open questions about '$cleanInput' for $partnerLabel with a $moodLabel mood."
+                                "Create $safeCount original, non-repeating, simple-English open questions about '$cleanInput' for $partnerLabel with a $moodLabel mood."
                             AiToolMode.FOLLOW_UPS ->
-                                "Someone just asked: '$cleanInput'. Give 4 natural, warm follow-up questions in very simple English for $partnerLabel ($moodLabel mood)."
+                                "Someone just asked: '$cleanInput'. Give $safeCount natural, warm follow-up questions in very simple English for $partnerLabel ($moodLabel mood)."
                             else ->
-                                "Give 4 easy, warm conversation starters for '$cleanInput' with $partnerLabel ($moodLabel mood). Use simple English."
+                                "Give $safeCount easy, warm conversation starters for '$cleanInput' with $partnerLabel ($moodLabel mood). Use simple English."
                         }
-                        val cards = aiRepo.generateCards(prompt, count = 4)
+                        val cards = aiRepo.generateCards(prompt, count = safeCount)
                         if (cards.isEmpty()) {
                             _uiState.value = AiUiState.Error("No cards came back. Please try again.")
                         } else {
-                            _uiState.value = AiUiState.CardsResult(cards)
+                            _uiState.value = AiUiState.CardsResult(
+                                topicTitle = cleanInput,
+                                cards = cards
+                            )
+                            if (mode == AiToolMode.GENERATE) {
+                                _pendingAutoDeck.value = PendingAutoDeck(
+                                    id = System.nanoTime(),
+                                    topicTitle = cleanInput,
+                                    moodLabel = moodLabel,
+                                    cards = cards
+                                )
+                            }
                         }
                     }
 
@@ -142,6 +205,168 @@ class AiAssistantViewModel(
                 Log.e(TAG, "AI request failed", e)
                 val msg = e.localizedMessage ?: "AI Helper could not connect right now."
                 _uiState.value = AiUiState.Error("Could not reach AI Helper. Core TalkDeck decks still work offline!\n\nDetails: $msg")
+            }
+        }
+    }
+
+    fun toggleSuggestAnswers(
+        questionId: String,
+        questionText: String,
+        partnerLabel: String,
+        moodLabel: String,
+        forceReload: Boolean = false
+    ) {
+        val current = _deckQuestionAiStates.value[questionId] ?: DeckQuestionAiState()
+        if (!forceReload && current.activePanel == DeckAiPanel.ANSWERS) {
+            _deckQuestionAiStates.update {
+                it + (questionId to current.copy(activePanel = DeckAiPanel.NONE))
+            }
+            return
+        }
+        val shouldFetch = forceReload || (current.answers.isEmpty() && !current.answersLoading)
+        _deckQuestionAiStates.update {
+            it + (questionId to current.copy(
+                activePanel = DeckAiPanel.ANSWERS,
+                answersLoading = if (shouldFetch) true else current.answersLoading,
+                answersError = if (shouldFetch) null else current.answersError
+            ))
+        }
+        if (!shouldFetch) return
+
+        viewModelScope.launch {
+            try {
+                val list = aiRepo.suggestAnswersOnly(questionText, partnerLabel, moodLabel)
+                _deckQuestionAiStates.update { map ->
+                    val latest = map[questionId] ?: DeckQuestionAiState(activePanel = DeckAiPanel.ANSWERS)
+                    map + (questionId to latest.copy(
+                        answersLoading = false,
+                        answers = list,
+                        answersError = if (list.isEmpty()) "No answer ideas came back. Tap Retry." else null
+                    ))
+                }
+            } catch (e: TimeoutCancellationException) {
+                Log.e(TAG, "Suggest answers timed out", e)
+                _deckQuestionAiStates.update { map ->
+                    val latest = map[questionId] ?: DeckQuestionAiState(activePanel = DeckAiPanel.ANSWERS)
+                    map + (questionId to latest.copy(
+                        answersLoading = false,
+                        answersError = "This took too long. Please check your internet and try again."
+                    ))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Suggest answers failed", e)
+                _deckQuestionAiStates.update { map ->
+                    val latest = map[questionId] ?: DeckQuestionAiState(activePanel = DeckAiPanel.ANSWERS)
+                    map + (questionId to latest.copy(
+                        answersLoading = false,
+                        answersError = "Could not load answer ideas right now. Please try again."
+                    ))
+                }
+            }
+        }
+    }
+
+    fun toggleRelatedQuestions(
+        questionId: String,
+        questionText: String,
+        partnerLabel: String,
+        moodLabel: String,
+        forceReload: Boolean = false
+    ) {
+        val current = _deckQuestionAiStates.value[questionId] ?: DeckQuestionAiState()
+        if (!forceReload && current.activePanel == DeckAiPanel.RELATED) {
+            _deckQuestionAiStates.update {
+                it + (questionId to current.copy(activePanel = DeckAiPanel.NONE))
+            }
+            return
+        }
+        val shouldFetch = forceReload || (current.related.isEmpty() && !current.relatedLoading)
+        _deckQuestionAiStates.update {
+            it + (questionId to current.copy(
+                activePanel = DeckAiPanel.RELATED,
+                relatedLoading = if (shouldFetch) true else current.relatedLoading,
+                relatedError = if (shouldFetch) null else current.relatedError
+            ))
+        }
+        if (!shouldFetch) return
+
+        viewModelScope.launch {
+            try {
+                val list = aiRepo.generateRelatedQuestions(questionText, partnerLabel, moodLabel, count = 4)
+                _deckQuestionAiStates.update { map ->
+                    val latest = map[questionId] ?: DeckQuestionAiState(activePanel = DeckAiPanel.RELATED)
+                    map + (questionId to latest.copy(
+                        relatedLoading = false,
+                        related = list,
+                        relatedError = if (list.isEmpty()) "No related questions came back. Tap Retry." else null
+                    ))
+                }
+            } catch (e: TimeoutCancellationException) {
+                Log.e(TAG, "Related questions timed out", e)
+                _deckQuestionAiStates.update { map ->
+                    val latest = map[questionId] ?: DeckQuestionAiState(activePanel = DeckAiPanel.RELATED)
+                    map + (questionId to latest.copy(
+                        relatedLoading = false,
+                        relatedError = "This took too long. Check your internet and try again."
+                    ))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Related questions failed", e)
+                _deckQuestionAiStates.update { map ->
+                    val latest = map[questionId] ?: DeckQuestionAiState(activePanel = DeckAiPanel.RELATED)
+                    map + (questionId to latest.copy(
+                        relatedLoading = false,
+                        relatedError = "Could not load extra AI related questions right now."
+                    ))
+                }
+            }
+        }
+    }
+
+    fun generateMoreForDeck(
+        deckTitle: String,
+        partnerLabel: String,
+        moodLabel: String,
+        existingQuestions: List<String>,
+        count: Int,
+        onCardsReady: (List<GeneratedCard>) -> Unit
+    ) {
+        val safeCount = count.coerceIn(1, 15)
+        val avoidList = existingQuestions.takeLast(12).joinToString(" | ")
+        viewModelScope.launch {
+            _moreQuestionsState.value = MoreQuestionsState(isLoading = true, error = null)
+            try {
+                val prompt = "Create $safeCount brand-new, original, open-ended questions in simplest everyday English " +
+                    "for the deck topic '$deckTitle' (talking with $partnerLabel, mood: $moodLabel). " +
+                    if (avoidList.isNotBlank()) "Do NOT repeat or closely copy these already-asked questions: $avoidList." else ""
+                val cards = aiRepo.generateCards(prompt, count = safeCount)
+                if (cards.isEmpty()) {
+                    _moreQuestionsState.value = MoreQuestionsState(
+                        isLoading = false,
+                        error = "No new questions came back. Please try again."
+                    )
+                } else {
+                    _moreQuestionsState.value = MoreQuestionsState(isLoading = false, error = null)
+                    onCardsReady(cards)
+                }
+            } catch (e: TimeoutCancellationException) {
+                Log.e(TAG, "Generate more timed out", e)
+                _moreQuestionsState.value = MoreQuestionsState(
+                    isLoading = false,
+                    error = "This took too long. Check your internet and try again."
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Generate more failed", e)
+                _moreQuestionsState.value = MoreQuestionsState(
+                    isLoading = false,
+                    error = "Could not generate more questions right now. Check your internet and retry."
+                )
             }
         }
     }

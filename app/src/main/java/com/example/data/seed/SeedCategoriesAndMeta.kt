@@ -4,6 +4,7 @@ import com.example.data.model.Category
 import com.example.data.model.FeaturedCollectionDef
 import com.example.data.model.SubCategory
 import com.example.ui.theme.AmberSpark
+import com.example.ui.theme.CoralAlert
 import com.example.ui.theme.EmeraldGrowth
 import com.example.ui.theme.GoldBadge
 import com.example.ui.theme.LavenderMind
@@ -114,6 +115,105 @@ object SeedCategoriesAndMeta {
                 SubCategory("funny_stories", "Funny Stories", "Moments that still make you laugh"),
                 SubCategory("pop_culture", "Movies & Music", "Songs, shows, and favorite worlds"),
                 SubCategory("food_travel", "Food & Travel", "Places, meals, and dream trips")
+            )
+        ),
+        Category(
+            id = "christian_faith",
+            name = "Christian Life & Faith",
+            shortName = "Faith",
+            description = "Prayer, Bible wisdom, forgiveness, grace, and daily walk.",
+            iconKey = "menu_book",
+            accentColor = GoldBadge,
+            subCategories = listOf(
+                SubCategory("prayer_god", "Prayer & God", "Talking with God in real life"),
+                SubCategory("bible_wisdom", "Bible & Wisdom", "Stories, verses, and honest doubts"),
+                SubCategory("forgiveness_grace", "Forgiveness & Grace", "Letting go and second chances"),
+                SubCategory("church_service", "Church & Service", "Loving people and community"),
+                SubCategory("faith_daily", "Daily Faith", "Peace, trust, and gratitude")
+            )
+        ),
+        Category(
+            id = "late_nights",
+            name = "Dreams, Sleep & Late Nights",
+            shortName = "Night",
+            description = "3 AM thoughts, wild dreams, silence, and deep wonder.",
+            iconKey = "bedtime",
+            accentColor = LavenderMind,
+            subCategories = listOf(
+                SubCategory("three_am", "3 AM Thoughts", "Honest thoughts after dark"),
+                SubCategory("dreams_sleep", "Dreams & Sleep", "Weird dreams and cozy habits"),
+                SubCategory("quiet_moments", "Quiet Moments", "Peace, sound, and slow nights"),
+                SubCategory("big_wonder", "Big Wonder", "Stars, memories, and mystery")
+            )
+        ),
+        Category(
+            id = "travel_world",
+            name = "Travel, Culture & World",
+            shortName = "World",
+            description = "Dream trips, home roots, food, and how others live.",
+            iconKey = "public",
+            accentColor = TealWave,
+            subCategories = listOf(
+                SubCategory("dream_trips", "Dream Trips", "Places to explore and wild trips"),
+                SubCategory("home_roots", "Home & Roots", "Childhood smells and community"),
+                SubCategory("street_food", "Food & Markets", "Street eats and family recipes"),
+                SubCategory("different_lives", "Different Lives", "Languages, habits, and cultures")
+            )
+        ),
+        Category(
+            id = "creativity_wonder",
+            name = "Creativity, Stories & Wonder",
+            shortName = "Create",
+            description = "Art, music, wild inventions, mysteries, and imagination.",
+            iconKey = "palette",
+            accentColor = RoseHeart,
+            subCategories = listOf(
+                SubCategory("art_music", "Art & Music", "Songs, colors, and feeling"),
+                SubCategory("wild_ideas", "Wild Ideas", "Books, inventions, and dream rooms"),
+                SubCategory("making_things", "Making Things", "Hobbies, craft, and creative flow"),
+                SubCategory("magic_mystery", "Magic & Mystery", "Story worlds and coincidences")
+            )
+        ),
+        Category(
+            id = "bold_intimacy",
+            name = "Bold, Spicy & Direct",
+            shortName = "Spicy",
+            description = "Straight-to-the-point desire, chemistry, flirting, and intimacy.",
+            iconKey = "local_fire_department",
+            accentColor = CoralAlert,
+            subCategories = listOf(
+                SubCategory("direct_intimacy", "Direct Intimacy", "Clear, bold intimacy talks without dodging"),
+                SubCategory("desire_turnons", "Desire & Turn-Ons", "What sparks attraction and heat"),
+                SubCategory("flirting_chemistry", "Flirting & Chemistry", "Bold moves, looks, and tension"),
+                SubCategory("after_dark", "After Dark", "Confessions, boundaries, and fantasy talk")
+            )
+        ),
+        Category(
+            id = "teasing_truth",
+            name = "Teasing, Truth & Past",
+            shortName = "Truth",
+            description = "Playful roasts, honest call-outs, secrets, and who you used to be.",
+            iconKey = "psychology_alt",
+            accentColor = RoseHeart,
+            subCategories = listOf(
+                SubCategory("reveal_truth", "Reveal the Truth", "Drop the mask and answer straight"),
+                SubCategory("past_state", "Past Self & Mistakes", "Old versions of you, regrets, and glow-ups"),
+                SubCategory("teasing_roast", "Teasing & Ego Checks", "Cheeky questions that stir the room"),
+                SubCategory("secret_habits", "Secrets & Contradictions", "Things people hide or never admit")
+            )
+        ),
+        Category(
+            id = "wisdom_understanding",
+            name = "Wisdom & Understanding",
+            shortName = "Wisdom",
+            description = "Judgment, clear thinking, life lessons, and tough trade-offs.",
+            iconKey = "school",
+            accentColor = SkyTech,
+            subCategories = listOf(
+                SubCategory("life_wisdom", "Life Wisdom", "Testing real maturity and foresight"),
+                SubCategory("logic_reasoning", "Logic & Clarity", "Spotting flaws, motives, and root causes"),
+                SubCategory("tough_tradeoffs", "Tough Trade-Offs", "Choosing wisely when both options cost you"),
+                SubCategory("deep_understanding", "Understanding People", "Reading hearts, patterns, and behavior")
             )
         )
     )

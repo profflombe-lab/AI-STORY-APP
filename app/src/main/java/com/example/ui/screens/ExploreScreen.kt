@@ -72,7 +72,8 @@ fun ExploreScreen(
     onOpenChallenges: () -> Unit,
     onOpenWheel: () -> Unit,
     onOpenAi: () -> Unit,
-    onSaveToggle: (String) -> Unit
+    onSaveToggle: (String) -> Unit,
+    onOpenMenu: () -> Unit = {}
 ) {
     val popular = remember(snapshot.questions) { snapshot.questions.sortedByDescending { it.popularity }.take(6) }
     val newCards = remember(snapshot.questions) { snapshot.questions.filter { it.isNew || it.isCustom }.take(6) }
@@ -89,7 +90,8 @@ fun ExploreScreen(
         item {
             TalkDeckTopBar(
                 title = "Explore",
-                subtitle = "Modes, games, debates, and fresh decks"
+                subtitle = "Modes, games, debates, and fresh decks",
+                onMenu = onOpenMenu
             )
         }
 
