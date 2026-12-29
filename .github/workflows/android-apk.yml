@@ -54,8 +54,45 @@ jobs:
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
+      - name: Inject Firebase configuration
+        id: firebase_config
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GOOGLE_SERVICES_JSON:-}" ]; then
+            echo "::error::Missing GOOGLE_SERVICES_JSON repository secret."
+            exit 1
+          fi
+          python3 - <<'PY'
+          import base64, json, os, pathlib, sys
+
+          raw = os.environ["GOOGLE_SERVICES_JSON"].strip()
+          if raw.startswith("{"):
+              content = raw
+          else:
+              try:
+                  content = base64.b64decode("".join(raw.split()), validate=True).decode("utf-8")
+              except Exception as exc:
+                  print(f"::error::GOOGLE_SERVICES_JSON is neither valid JSON nor valid base64: {exc}")
+                  sys.exit(1)
+
+          try:
+              json.loads(content)
+          except Exception as exc:
+              print(f"::error::GOOGLE_SERVICES_JSON does not contain valid JSON: {exc}")
+              sys.exit(1)
+
+          pathlib.Path("app/google-services.json").write_text(content, encoding="utf-8")
+          PY
+          echo "injected=true" >> "$GITHUB_OUTPUT"
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
+
+      - name: Remove injected Firebase configuration
+        if: always() && steps.firebase_config.outputs.injected == 'true'
+        run: rm -f app/google-services.json
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
