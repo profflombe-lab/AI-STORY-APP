@@ -1,9 +1,13 @@
 package com.example.data.repository
 
+import android.content.Context
 import android.util.Log
+import com.example.util.FirebaseBootstrap
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.GenerationConfig
 import com.google.firebase.ai.type.QuotaExceededException
 import com.google.firebase.ai.type.RequestTimeoutException
 import com.google.firebase.ai.type.Schema
@@ -53,7 +57,21 @@ data class AnswerAndSimilarResult(
     val similarQuestions: List<GeneratedCard>
 )
 
-class AiConversationRepository {
+enum class AiErrorKind {
+    NOT_INITIALIZED,
+    EMPTY_RESPONSE
+}
+
+class AiServiceException(
+    val kind: AiErrorKind,
+    override val message: String,
+    cause: Throwable? = null
+) : RuntimeException(message, cause)
+
+open class AiConversationRepository(
+    appContext: Context? = null
+) {
+    private val context: Context? = appContext?.applicationContext ?: appContext
 
     private val systemPrompt = content {
         text(
@@ -94,18 +112,35 @@ class AiConversationRepository {
         }
     }
 
-    private val primaryTextModel: GenerativeModel by lazy {
-        Firebase.ai.generativeModel(
-            modelName = "gemini-4-hydrogen",
-            generationConfig = textConfig(ThinkingLevel.LOW),
-            systemInstruction = systemPrompt
-        )
+    internal fun requireFirebaseApp(): FirebaseApp {
+        context?.let { ctx ->
+            val initialized = FirebaseBootstrap.ensureInitialized(ctx)
+            if (initialized != null) return initialized
+            val reason = FirebaseBootstrap.getInitializationError() ?: "Firebase configuration could not be loaded."
+            throw AiServiceException(
+                kind = AiErrorKind.NOT_INITIALIZED,
+                message = "Firebase AI is not ready: $reason"
+            )
+        }
+        return try {
+            FirebaseApp.getInstance()
+        } catch (e: IllegalStateException) {
+            throw AiServiceException(
+                kind = AiErrorKind.NOT_INITIALIZED,
+                message = "Firebase AI is not initialized.",
+                cause = e
+            )
+        }
     }
 
-    private val fallbackTextModel: GenerativeModel by lazy {
-        Firebase.ai.generativeModel(
-            modelName = "gemini-3.5-flash-lite",
-            generationConfig = textConfig(ThinkingLevel.MINIMAL),
+    private fun buildModel(
+        app: FirebaseApp,
+        modelName: String,
+        config: GenerationConfig
+    ): GenerativeModel {
+        return Firebase.ai(app = app).generativeModel(
+            modelName = modelName,
+            generationConfig = config,
             systemInstruction = systemPrompt
         )
     }
@@ -143,38 +178,6 @@ class AiConversationRepository {
         }
     }
 
-    private val primaryJsonModel: GenerativeModel by lazy {
-        Firebase.ai.generativeModel(
-            modelName = "gemini-4-hydrogen",
-            generationConfig = jsonConfig(ThinkingLevel.LOW),
-            systemInstruction = systemPrompt
-        )
-    }
-
-    private val fallbackJsonModel: GenerativeModel by lazy {
-        Firebase.ai.generativeModel(
-            modelName = "gemini-3.5-flash-lite",
-            generationConfig = jsonConfig(ThinkingLevel.MINIMAL),
-            systemInstruction = systemPrompt
-        )
-    }
-
-    private val primaryAnswersModel: GenerativeModel by lazy {
-        Firebase.ai.generativeModel(
-            modelName = "gemini-4-hydrogen",
-            generationConfig = answersConfig(ThinkingLevel.LOW),
-            systemInstruction = systemPrompt
-        )
-    }
-
-    private val fallbackAnswersModel: GenerativeModel by lazy {
-        Firebase.ai.generativeModel(
-            modelName = "gemini-3.5-flash-lite",
-            generationConfig = answersConfig(ThinkingLevel.MINIMAL),
-            systemInstruction = systemPrompt
-        )
-    }
-
     private val answersOnlySchema = Schema.obj(
         properties = mapOf(
             "suggestedAnswers" to Schema.array(
@@ -198,22 +201,6 @@ class AiConversationRepository {
         }
     }
 
-    private val primaryAnswersOnlyModel: GenerativeModel by lazy {
-        Firebase.ai.generativeModel(
-            modelName = "gemini-4-hydrogen",
-            generationConfig = answersOnlyConfig(ThinkingLevel.LOW),
-            systemInstruction = systemPrompt
-        )
-    }
-
-    private val fallbackAnswersOnlyModel: GenerativeModel by lazy {
-        Firebase.ai.generativeModel(
-            modelName = "gemini-3.5-flash-lite",
-            generationConfig = answersOnlyConfig(ThinkingLevel.MINIMAL),
-            systemInstruction = systemPrompt
-        )
-    }
-
     private fun isTransientAiFailure(e: Exception): Boolean {
         if (e is RequestTimeoutException || e is QuotaExceededException) return true
         if (e is ServerException) {
@@ -228,10 +215,12 @@ class AiConversationRepository {
     }
 
     private suspend fun <T> runWithFallback(
-        primary: GenerativeModel,
-        fallback: GenerativeModel,
+        primaryConfig: GenerationConfig,
+        fallbackConfig: GenerationConfig,
         block: suspend (GenerativeModel) -> T
     ): T {
+        val app = requireFirebaseApp()
+        val primary = buildModel(app, "gemini-4-hydrogen", primaryConfig)
         try {
             return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
         } catch (e: TimeoutCancellationException) {
@@ -243,22 +232,28 @@ class AiConversationRepository {
             if (!isTransientAiFailure(e)) throw e
             Log.w(TAG, "Primary model hit transient error; trying fallback", e)
         }
+        val fallback = buildModel(app, "gemini-3.5-flash-lite", fallbackConfig)
         return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
     }
 
-    suspend fun generateCards(
+    open suspend fun generateCards(
         prompt: String,
         count: Int = 4
     ): List<GeneratedCard> {
         val fullPrompt = "$prompt\nReturn exactly $count items in JSON."
-        val rawJson = runWithFallback(primaryJsonModel, fallbackJsonModel) { model ->
+        val rawJson = runWithFallback(
+            primaryConfig = jsonConfig(ThinkingLevel.LOW),
+            fallbackConfig = jsonConfig(ThinkingLevel.MINIMAL)
+        ) { model ->
             val sb = StringBuilder()
             model.generateContentStream(fullPrompt).collect { chunk ->
                 sb.append(chunk.text.orEmpty())
             }
             sb.toString()
         }
-        if (rawJson.isBlank()) throw IllegalStateException("AI returned an empty answer.")
+        if (rawJson.isBlank()) {
+            throw AiServiceException(AiErrorKind.EMPTY_RESPONSE, "AI returned an empty answer.")
+        }
         val root = JSONObject(rawJson)
         val arr = root.getJSONArray("items")
         return buildList {
@@ -275,7 +270,7 @@ class AiConversationRepository {
         }
     }
 
-    suspend fun suggestAnswersAndSimilar(
+    open suspend fun suggestAnswersAndSimilar(
         question: String,
         partnerLabel: String,
         moodLabel: String
@@ -284,14 +279,19 @@ class AiConversationRepository {
             "1) Give exactly 3 natural sample answers in different styles (for example: Short & Honest, Warm & Deep, Light & Playful).\n" +
             "2) Give exactly 4 similar open-ended questions on the same feel or topic, each with a follow-up and short tip.\n" +
             "Use the simplest, clearest everyday English. Return JSON."
-        val rawJson = runWithFallback(primaryAnswersModel, fallbackAnswersModel) { model ->
+        val rawJson = runWithFallback(
+            primaryConfig = answersConfig(ThinkingLevel.LOW),
+            fallbackConfig = answersConfig(ThinkingLevel.MINIMAL)
+        ) { model ->
             val sb = StringBuilder()
             model.generateContentStream(fullPrompt).collect { chunk ->
                 sb.append(chunk.text.orEmpty())
             }
             sb.toString()
         }
-        if (rawJson.isBlank()) throw IllegalStateException("AI returned an empty answer.")
+        if (rawJson.isBlank()) {
+            throw AiServiceException(AiErrorKind.EMPTY_RESPONSE, "AI returned an empty answer.")
+        }
         val root = JSONObject(rawJson)
         val answersArr = root.getJSONArray("suggestedAnswers")
         val similarArr = root.getJSONArray("similarQuestions")
@@ -321,7 +321,7 @@ class AiConversationRepository {
         return AnswerAndSimilarResult(suggestedAnswers = answers, similarQuestions = similar)
     }
 
-    suspend fun suggestAnswersOnly(
+    open suspend fun suggestAnswersOnly(
         question: String,
         partnerLabel: String,
         moodLabel: String
@@ -329,14 +329,19 @@ class AiConversationRepository {
         val fullPrompt = "For this conversation question: '$question' (talking with $partnerLabel, mood: $moodLabel):\n" +
             "Give exactly 3 natural sample answers in different styles (for example: Short & Honest, Warm & Deep, Light & Playful).\n" +
             "Use the simplest, clearest everyday English. Return JSON."
-        val rawJson = runWithFallback(primaryAnswersOnlyModel, fallbackAnswersOnlyModel) { model ->
+        val rawJson = runWithFallback(
+            primaryConfig = answersOnlyConfig(ThinkingLevel.LOW),
+            fallbackConfig = answersOnlyConfig(ThinkingLevel.MINIMAL)
+        ) { model ->
             val sb = StringBuilder()
             model.generateContentStream(fullPrompt).collect { chunk ->
                 sb.append(chunk.text.orEmpty())
             }
             sb.toString()
         }
-        if (rawJson.isBlank()) throw IllegalStateException("AI returned an empty answer.")
+        if (rawJson.isBlank()) {
+            throw AiServiceException(AiErrorKind.EMPTY_RESPONSE, "AI returned an empty answer.")
+        }
         val root = JSONObject(rawJson)
         val answersArr = root.getJSONArray("suggestedAnswers")
         return buildList {
@@ -352,7 +357,7 @@ class AiConversationRepository {
         }
     }
 
-    suspend fun generateRelatedQuestions(
+    open suspend fun generateRelatedQuestions(
         question: String,
         partnerLabel: String,
         moodLabel: String,
@@ -363,11 +368,14 @@ class AiConversationRepository {
         return generateCards(prompt, count = count)
     }
 
-    suspend fun streamText(
+    open suspend fun streamText(
         prompt: String,
         onChunk: (String) -> Unit
     ): String {
-        return runWithFallback(primaryTextModel, fallbackTextModel) { model ->
+        return runWithFallback(
+            primaryConfig = textConfig(ThinkingLevel.LOW),
+            fallbackConfig = textConfig(ThinkingLevel.MINIMAL)
+        ) { model ->
             val sb = StringBuilder()
             model.generateContentStream(prompt).collect { chunk ->
                 val delta = chunk.text

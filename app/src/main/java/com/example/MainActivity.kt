@@ -28,7 +28,10 @@ class MainActivity : ComponentActivity() {
             this,
             TalkDeckViewModel.Factory(repo, applicationContext)
         )[TalkDeckViewModel::class.java]
-        val aiViewModel = ViewModelProvider(this)[AiAssistantViewModel::class.java]
+        val aiViewModel = ViewModelProvider(
+            this,
+            AiAssistantViewModel.Factory(applicationContext)
+        )[AiAssistantViewModel::class.java]
 
         setContent {
             TalkDeckApp(
